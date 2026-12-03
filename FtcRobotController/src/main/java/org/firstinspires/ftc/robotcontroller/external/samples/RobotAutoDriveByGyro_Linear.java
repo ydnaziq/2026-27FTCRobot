@@ -54,7 +54,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
  *  The REV Logo should be facing UP, and the USB port should be facing forward.
  *  If this is not the configuration of your REV Control Hub, then the code should be modified to reflect the correct orientation.
  *
- *  This sample requires that the drive Motors have been configured with names : left_drive and right_drive.
+ *  This sample requires that the drive Motors have been configured with names : leftDrive and rightDrive.
  *  It also requires that a positive power command moves both motors forward, and causes the encoders to count UP.
  *  So please verify that both of your motors move the robot forward on the first move.  If not, make the required correction.
  *  See the beginning of runOpMode() to set the FORWARD/REVERSE option for each motor.
@@ -139,8 +139,8 @@ public class RobotAutoDriveByGyro_Linear extends LinearOpMode {
     public void runOpMode() {
 
         // Initialize the drive system variables.
-        leftDrive  = hardwareMap.get(DcMotor.class, "left_drive");
-        rightDrive = hardwareMap.get(DcMotor.class, "right_drive");
+        leftDrive  = hardwareMap.get(DcMotor.class, "leftDrive");
+        rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
 
         // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
         // When run, this OpMode should start both motors driving forward. So adjust these two lines based on your first test drive.

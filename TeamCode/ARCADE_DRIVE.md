@@ -14,8 +14,8 @@ UltraPlanetary HD Hex Motor** and use these exact device names:
 
 | Robot side (viewed facing forward) | Device name |
 | --- | --- |
-| Left | `left_drive` |
-| Right | `right_drive` |
+| Left | `leftDrive` |
+| Right | `rightDrive` |
 
 Save and activate that configuration. The port numbers depend on your wiring.
 If you already use different device names, change `LEFT_MOTOR_NAME` and

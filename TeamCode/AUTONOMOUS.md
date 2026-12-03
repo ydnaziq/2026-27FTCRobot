@@ -7,7 +7,7 @@
 20% power for 750 ms, then stops them. This is a first hardware bring-up routine,
 not a calibrated path or a complete BIOBUZZ scoring strategy.
 
-It assumes the configured motor names are `left_drive` and `right_drive`, with
+It assumes the configured motor names are `leftDrive` and `rightDrive`, with
 the same initial directions as `ArcadeDrive`. The robot must be assembled and
 the direction checked safely before running it. Start in a clear area, keep the
 Driver Station STOP control available, and adjust the duration only after
