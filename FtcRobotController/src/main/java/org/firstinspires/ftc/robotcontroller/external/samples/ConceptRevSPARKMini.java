@@ -42,7 +42,7 @@ import com.qualcomm.robotcore.util.Range;
  * for a two wheeled robot using two REV SPARKminis.
  * To use this example, connect two REV SPARKminis into servo ports on the Control Hub. On the
  * robot configuration, use the drop down list under 'Servos' to select 'REV SPARKmini Controller'
- * and name them 'left_drive' and 'right_drive'.
+ * and name them 'leftDrive' and 'rightDrive'.
  *
  * Use Android Studio to Copy this Class, and Paste it into your team's code folder with a new name.
  * Remove or comment out the @Disabled line to add this OpMode to the Driver Station OpMode list
@@ -64,8 +64,8 @@ public class ConceptRevSPARKMini extends LinearOpMode {
 
         // Initialize the hardware variables. Note that the strings used here as parameters
         // to 'get' must correspond to the names assigned during robot configuration.
-        leftDrive  = hardwareMap.get(DcMotorSimple.class, "left_drive");
-        rightDrive = hardwareMap.get(DcMotorSimple.class, "right_drive");
+        leftDrive  = hardwareMap.get(DcMotorSimple.class, "leftDrive");
+        rightDrive = hardwareMap.get(DcMotorSimple.class, "rightDrive");
 
         // Most robots need the motor on one side to be reversed to drive forward
         // Reverse the motor that runs backward when connected directly to the battery

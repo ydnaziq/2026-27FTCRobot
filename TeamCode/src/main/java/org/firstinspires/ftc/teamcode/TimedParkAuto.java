@@ -8,8 +8,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 @Autonomous(name = "Timed Park (Prototype)", group = "Autonomous")
 public class TimedParkAuto extends LinearOpMode {
     // Keep these synchronized with the active Robot Controller configuration.
-    private static final String LEFT_MOTOR_NAME = "left_drive";
-    private static final String RIGHT_MOTOR_NAME = "right_drive";
+    private static final String LEFT_MOTOR_NAME = "leftDrive";
+    private static final String RIGHT_MOTOR_NAME = "rightDrive";
 
     // Conservative initial values. Calibrate on the assembled robot and practice field.
     private static final double DRIVE_POWER = 0.20;

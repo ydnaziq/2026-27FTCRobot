@@ -53,7 +53,7 @@ import com.qualcomm.robotcore.util.Range;
  * must also be copied to the same location (maintaining its name).
  *
  * For comparison purposes, this sample and its accompanying hardware class duplicates the functionality of the
- * RobotTelopPOV_Linear OpMode.  It assumes three motors (left_drive, right_drive and arm) and two servos (left_hand and right_hand)
+ * RobotTelopPOV_Linear OpMode.  It assumes three motors (leftDrive, rightDrive and arm) and two servos (left_hand and right_hand)
  *
  * View the RobotHardware.java class file for more details
  *

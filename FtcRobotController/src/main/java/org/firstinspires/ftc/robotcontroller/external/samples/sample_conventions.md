@@ -62,8 +62,8 @@ becomes obsolete.
 The following device names are used in the external samples
  
 ** Motors:
-left_drive
-right_drive
+leftDrive
+rightDrive
 left_arm
 
 ** Servos:
