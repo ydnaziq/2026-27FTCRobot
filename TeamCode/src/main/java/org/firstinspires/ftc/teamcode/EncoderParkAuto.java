@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 
 /** Low-speed encoder-based straight move for initial autonomous calibration. */
 @Autonomous(name = "Encoder Park (Prototype)", group = "Autonomous")
@@ -26,13 +27,24 @@ public class EncoderParkAuto extends LinearOpMode {
     private static final double DRIVE_POWER = 0.20;
     private static final double MOVE_TIMEOUT_SECONDS = 4.0;
 
+    // Encoder synchronization PID. Output is a power adjustment applied in
+    // opposite directions to the two sides. Tune after observing encoder error.
+    private static final double SYNC_KP = 0.0020;
+    private static final double SYNC_KI = 0.00002;
+    private static final double SYNC_KD = 0.00010;
+    private static final double MAX_SYNC_CORRECTION = 0.10;
+    private static final double MAX_INTEGRAL_ERROR_TICKS_SECONDS = 200.0;
+
     private static final DcMotor.Direction LEFT_DIRECTION = DcMotor.Direction.REVERSE;
     private static final DcMotor.Direction RIGHT_DIRECTION = DcMotor.Direction.FORWARD;
+    // Forward motion was observed as negative left counts and positive right counts.
+    private static final int LEFT_ENCODER_SIGN = -1;
+    private static final int RIGHT_ENCODER_SIGN = 1;
 
     @Override
     public void runOpMode() throws InterruptedException {
-        DcMotor leftDrive = hardwareMap.get(DcMotor.class, LEFT_MOTOR_NAME);
-        DcMotor rightDrive = hardwareMap.get(DcMotor.class, RIGHT_MOTOR_NAME);
+        DcMotorEx leftDrive = hardwareMap.get(DcMotorEx.class, LEFT_MOTOR_NAME);
+        DcMotorEx rightDrive = hardwareMap.get(DcMotorEx.class, RIGHT_MOTOR_NAME);
 
         try {
             leftDrive.setPower(0.0);
@@ -59,21 +71,54 @@ public class EncoderParkAuto extends LinearOpMode {
 
             waitForStart();
             if (opModeIsActive()) {
-                leftDrive.setTargetPosition(targetTicks);
-                rightDrive.setTargetPosition(targetTicks);
-                leftDrive.setPower(DRIVE_POWER);
-                rightDrive.setPower(DRIVE_POWER);
-
+                int leftTargetTicks = LEFT_ENCODER_SIGN * targetTicks;
+                int rightTargetTicks = RIGHT_ENCODER_SIGN * targetTicks;
+                leftDrive.setTargetPosition(leftTargetTicks);
+                rightDrive.setTargetPosition(rightTargetTicks);
                 long deadline = System.nanoTime()
                         + (long) (MOVE_TIMEOUT_SECONDS * 1_000_000_000L);
+                long previousTime = System.nanoTime();
+                double integralError = 0.0;
+                double previousError = 0.0;
+                double correction = 0.0;
                 while (opModeIsActive()
                         && (leftDrive.isBusy() || rightDrive.isBusy())
                         && System.nanoTime() < deadline) {
+                    long now = System.nanoTime();
+                    double dt = Math.max((now - previousTime) / 1_000_000_000.0, 0.001);
+                    int leftPosition = leftDrive.getCurrentPosition();
+                    int rightPosition = rightDrive.getCurrentPosition();
+                    double leftProgress = leftPosition * LEFT_ENCODER_SIGN;
+                    double rightProgress = rightPosition * RIGHT_ENCODER_SIGN;
+                    double error = leftProgress - rightProgress;
+                    double leftRpm = leftDrive.getVelocity() * LEFT_ENCODER_SIGN
+                            * 60.0 / MOTOR_COUNTS_PER_REVOLUTION;
+                    double rightRpm = rightDrive.getVelocity() * RIGHT_ENCODER_SIGN
+                            * 60.0 / MOTOR_COUNTS_PER_REVOLUTION;
+                    integralError = clip(integralError + error * dt,
+                            -MAX_INTEGRAL_ERROR_TICKS_SECONDS,
+                            MAX_INTEGRAL_ERROR_TICKS_SECONDS);
+                    double derivativeError = (error - previousError) / dt;
+                    correction = clip(SYNC_KP * error + SYNC_KI * integralError
+                                    + SYNC_KD * derivativeError,
+                            -MAX_SYNC_CORRECTION, MAX_SYNC_CORRECTION);
+
+                    // Positive error means the left side is ahead, so slow it
+                    // and increase the right side's power to synchronize travel.
+                    leftDrive.setPower(clip(DRIVE_POWER - correction, 0.0, 1.0));
+                    rightDrive.setPower(clip(DRIVE_POWER + correction, 0.0, 1.0));
+
                     telemetry.addData("Left encoder", "%d / %d",
-                            leftDrive.getCurrentPosition(), targetTicks);
+                            leftPosition, leftTargetTicks);
                     telemetry.addData("Right encoder", "%d / %d",
-                            rightDrive.getCurrentPosition(), targetTicks);
+                            rightPosition, rightTargetTicks);
+                    telemetry.addData("Encoder difference", "%.0f ticks", error);
+                    telemetry.addData("PID correction", "%.3f power", correction);
+                    telemetry.addData("Left motor RPM", "%.0f", leftRpm);
+                    telemetry.addData("Right motor RPM", "%.0f", rightRpm);
                     telemetry.update();
+                    previousTime = now;
+                    previousError = error;
                     idle();
                 }
                 telemetry.addData("Move result", "%s",
@@ -88,5 +133,9 @@ public class EncoderParkAuto extends LinearOpMode {
 
         telemetry.addLine("Motors stopped.");
         telemetry.update();
+    }
+
+    private static double clip(double value, double minimum, double maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 }
