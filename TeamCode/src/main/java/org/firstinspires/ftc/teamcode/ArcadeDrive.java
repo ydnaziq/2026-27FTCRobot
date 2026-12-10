@@ -15,6 +15,7 @@ public class ArcadeDrive extends LinearOpMode {
     private double maxDrivePower;
     private double mechanismPower;
     private double flywheelPower;
+    private double flywheelStartDelaySeconds;
     private double triggerThreshold;
     private double stickDeadband;
 
@@ -33,6 +34,7 @@ public class ArcadeDrive extends LinearOpMode {
         maxDrivePower = tuning.getDouble("maxDrivePower", 0.50);
         mechanismPower = tuning.getDouble("mechanismPower", 0.80);
         flywheelPower = tuning.getDouble("flywheelPower", 1.0);
+        flywheelStartDelaySeconds = tuning.getDouble("flywheelStartDelaySeconds", 0.5);
         triggerThreshold = tuning.getDouble("triggerThreshold", 0.50);
         stickDeadband = tuning.getDouble("stickDeadband", 0.05);
         // 0.5 is the midpoint of the servo range (90 degrees on a typical 180-degree servo).
@@ -80,6 +82,10 @@ public class ArcadeDrive extends LinearOpMode {
 
             waitForStart();
 
+            boolean mechanismsRunning = false;
+            boolean previousX = false;
+            long flywheelStartTimeNanos = 0L;
+
             while (opModeIsActive()) {
                 // Gamepad Y is negative when pushed forward; negate it here.
                 double forward = applyDeadband(-gamepad1.left_stick_y);
@@ -97,9 +103,24 @@ public class ArcadeDrive extends LinearOpMode {
                 leftDrive.setPower(leftPower);
                 rightDrive.setPower(rightPower);
 
-                // Hold LB/RB to run the intakeMotor/flywheel; release to stop.
-                intakeMotor.setPower(gamepad1.left_bumper ? mechanismPower : 0.0);
-                flywheel.setPower(gamepad1.right_bumper ? flywheelPower : 0.0);
+                // X toggles the intake immediately and the flywheel after a short delay.
+                boolean currentX = gamepad1.x;
+                if (currentX && !previousX) {
+                    mechanismsRunning = !mechanismsRunning;
+                    if (mechanismsRunning) {
+                        flywheelStartTimeNanos = System.nanoTime()
+                                + (long) (flywheelStartDelaySeconds * 1_000_000_000L);
+                    }
+                }
+                previousX = currentX;
+
+                boolean flywheelReady = mechanismsRunning
+                        && System.nanoTime() >= flywheelStartTimeNanos;
+                // Keep the existing bumper controls alongside the X toggle.
+                boolean intakeOn = mechanismsRunning || gamepad1.left_bumper;
+                boolean flywheelOn = flywheelReady || gamepad1.right_bumper;
+                intakeMotor.setPower(intakeOn ? mechanismPower : 0.0);
+                flywheel.setPower(flywheelOn ? flywheelPower : 0.0);
 
                 // Treat triggers as buttons above triggerThreshold. If both are pressed, use the stronger one.
                 double rightTrigger = gamepad1.right_trigger;
@@ -123,6 +144,9 @@ public class ArcadeDrive extends LinearOpMode {
 
                 telemetry.addData("Left power", "%.2f", leftPower);
                 telemetry.addData("Right power", "%.2f", rightPower);
+                telemetry.addData("Intake / flywheel", "%s / %s",
+                        mechanismsRunning ? "on" : "off",
+                        flywheelReady ? "on" : (mechanismsRunning ? "delayed" : "off"));
                 telemetry.update();
                 idle();
             }
