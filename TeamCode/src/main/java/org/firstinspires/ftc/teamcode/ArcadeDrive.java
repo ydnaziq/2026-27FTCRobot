@@ -9,36 +9,49 @@ import com.qualcomm.robotcore.hardware.Servo;
 /** Two-motor arcade drive using gamepad 1 on the FTC Driver Station. */
 @TeleOp(name = "Arcade Drive", group = "Drive")
 public class ArcadeDrive extends LinearOpMode {
-    // THESE NAMES MUST MATCH YOUR ROBOT CONFIGURATION (including lowercase).
-    private static final String LEFT_MOTOR_NAME = "leftDrive";
-    private static final String RIGHT_MOTOR_NAME = "rightDrive";
-    private static final String INTAKE_MOTOR_NAME = "intakeMotor";
-    private static final String FLYWHEEL_MOTOR_NAME = "flywheel";
-    private static final String CONTINUOUS_SERVO_NAME = "crServo";
-    private static final String POLLEN_SERVO_NAME = "pollenServo";
-
-    // Start at half power. Increase toward 1.0 only after testing the drivetrain.
-    private static final double MAX_DRIVE_POWER = 0.50;
-    private static final double MECHANISM_POWER = 0.80;
-    private static final double TRIGGER_THRESHOLD = 0.50;
-    // Midpoint of the configured positional servo range (90 degrees on a typical 180-degree servo).
-    private static final double POLLEN_SERVO_POSITION = 0.50;
-    private static final double POLLEN_SERVO_UP_POSITION = 1.0;
-    private static final double POLLEN_SERVO_DOWN_POSITION = 0.0;
-    private static final double STICK_DEADBAND = 0.05;
-
-    // Starting directions for mirrored motors. Verify with the wheels off the floor.
-    private static final DcMotor.Direction LEFT_DIRECTION = DcMotor.Direction.REVERSE;
-    private static final DcMotor.Direction RIGHT_DIRECTION = DcMotor.Direction.FORWARD;
+    // Every tuning value is read at INIT from /sdcard/FIRST/tuning/arcade_drive.json.
+    // Edit that file and re-INIT to try new values; no rebuild needed.
+    // The numbers below are only the defaults used when a key is missing from the file.
+    private double maxDrivePower;
+    private double mechanismPower;
+    private double flywheelPower;
+    private double triggerThreshold;
+    private double stickDeadband;
 
     @Override
     public void runOpMode() throws InterruptedException {
-        DcMotor leftDrive = hardwareMap.get(DcMotor.class, LEFT_MOTOR_NAME);
-        DcMotor rightDrive = hardwareMap.get(DcMotor.class, RIGHT_MOTOR_NAME);
-        DcMotor intakeMotor = hardwareMap.get(DcMotor.class, INTAKE_MOTOR_NAME);
-        DcMotor flywheel = hardwareMap.get(DcMotor.class, FLYWHEEL_MOTOR_NAME);
-        CRServo crServo = hardwareMap.get(CRServo.class, CONTINUOUS_SERVO_NAME);
-        Servo pollenServo = hardwareMap.get(Servo.class, POLLEN_SERVO_NAME);
+        TuningConfig tuning = TuningConfig.load("arcade_drive");
+        // Device names must match the robot configuration exactly (case-sensitive).
+        String leftMotorName = tuning.getString("leftMotorName", "leftDrive");
+        String rightMotorName = tuning.getString("rightMotorName", "rightDrive");
+        String intakeMotorName = tuning.getString("intakeMotorName", "intakeMotor");
+        String flywheelMotorName = tuning.getString("flywheelMotorName", "flywheel");
+        String continuousServoName = tuning.getString("continuousServoName", "crServo");
+        String pollenServoName = tuning.getString("pollenServoName", "pollenServo");
+
+        // Start at half power. Increase toward 1.0 only after testing the drivetrain.
+        maxDrivePower = tuning.getDouble("maxDrivePower", 0.50);
+        mechanismPower = tuning.getDouble("mechanismPower", 0.80);
+        flywheelPower = tuning.getDouble("flywheelPower", 1.0);
+        triggerThreshold = tuning.getDouble("triggerThreshold", 0.50);
+        stickDeadband = tuning.getDouble("stickDeadband", 0.05);
+        // 0.5 is the midpoint of the servo range (90 degrees on a typical 180-degree servo).
+        double pollenServoStartPosition = tuning.getDouble("pollenServoStartPosition", 0.50);
+        double pollenServoUpPosition = tuning.getDouble("pollenServoUpPosition", 1.0);
+        double pollenServoDownPosition = tuning.getDouble("pollenServoDownPosition", 0.0);
+        // Starting directions for mirrored motors. Verify with the wheels off the floor.
+        DcMotor.Direction leftDirection =
+                tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
+        DcMotor.Direction rightDirection =
+                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD);
+        tuning.save();
+
+        DcMotor leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
+        DcMotor rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
+        DcMotor intakeMotor = hardwareMap.get(DcMotor.class, intakeMotorName);
+        DcMotor flywheel = hardwareMap.get(DcMotor.class, flywheelMotorName);
+        CRServo crServo = hardwareMap.get(CRServo.class, continuousServoName);
+        Servo pollenServo = hardwareMap.get(Servo.class, pollenServoName);
 
         try {
             leftDrive.setPower(0.0);
@@ -46,9 +59,9 @@ public class ArcadeDrive extends LinearOpMode {
             intakeMotor.setPower(0.0);
             flywheel.setPower(0.0);
             crServo.setPower(0.0);
-            pollenServo.setPosition(POLLEN_SERVO_POSITION);
-            leftDrive.setDirection(LEFT_DIRECTION);
-            rightDrive.setDirection(RIGHT_DIRECTION);
+            pollenServo.setPosition(pollenServoStartPosition);
+            leftDrive.setDirection(leftDirection);
+            rightDrive.setDirection(rightDirection);
             leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
             rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
@@ -61,7 +74,8 @@ public class ArcadeDrive extends LinearOpMode {
 
             telemetry.addLine("Ready: Arcade Drive");
             telemetry.addLine("Gamepad 1: left stick forward/back, right stick turn");
-            telemetry.addData("Maximum power", "%.0f%%", MAX_DRIVE_POWER * 100.0);
+            telemetry.addData("Maximum power", "%.0f%%", maxDrivePower * 100.0);
+            tuning.report(telemetry);
             telemetry.update();
 
             waitForStart();
@@ -77,34 +91,34 @@ public class ArcadeDrive extends LinearOpMode {
                 // Scale both sides together to preserve steering at full stick.
                 double denominator = Math.max(1.0,
                         Math.max(Math.abs(leftPower), Math.abs(rightPower)));
-                leftPower = leftPower / denominator * MAX_DRIVE_POWER;
-                rightPower = rightPower / denominator * MAX_DRIVE_POWER;
+                leftPower = leftPower / denominator * maxDrivePower;
+                rightPower = rightPower / denominator * maxDrivePower;
 
                 leftDrive.setPower(leftPower);
                 rightDrive.setPower(rightPower);
 
                 // Hold LB/RB to run the intakeMotor/flywheel; release to stop.
-                intakeMotor.setPower(gamepad1.left_bumper ? MECHANISM_POWER : 0.0);
-                flywheel.setPower(gamepad1.right_bumper ? 1.0 : 0.0);
+                intakeMotor.setPower(gamepad1.left_bumper ? mechanismPower : 0.0);
+                flywheel.setPower(gamepad1.right_bumper ? flywheelPower : 0.0);
 
-                // Treat triggers as buttons above 50%. If both are pressed, use the stronger one.
+                // Treat triggers as buttons above triggerThreshold. If both are pressed, use the stronger one.
                 double rightTrigger = gamepad1.right_trigger;
                 double leftTrigger = gamepad1.left_trigger;
                 double crServoPower = 0.0;
-                if (rightTrigger > TRIGGER_THRESHOLD || leftTrigger > TRIGGER_THRESHOLD) {
+                if (rightTrigger > triggerThreshold || leftTrigger > triggerThreshold) {
                     if (rightTrigger > leftTrigger) {
-                        crServoPower = MECHANISM_POWER;
+                        crServoPower = mechanismPower;
                     } else if (leftTrigger > rightTrigger) {
-                        crServoPower = -MECHANISM_POWER;
+                        crServoPower = -mechanismPower;
                     }
                 }
                 crServo.setPower(crServoPower);
 
                 // Hold A to raise the pollen servo or B to lower it.
                 if (gamepad1.a) {
-                    pollenServo.setPosition(POLLEN_SERVO_UP_POSITION);
+                    pollenServo.setPosition(pollenServoUpPosition);
                 } else if (gamepad1.b) {
-                    pollenServo.setPosition(POLLEN_SERVO_DOWN_POSITION);
+                    pollenServo.setPosition(pollenServoDownPosition);
                 }
 
                 telemetry.addData("Left power", "%.2f", leftPower);
@@ -122,11 +136,11 @@ public class ArcadeDrive extends LinearOpMode {
         }
     }
 
-    private static double applyDeadband(double value) {
-        if (Math.abs(value) <= STICK_DEADBAND) {
+    private double applyDeadband(double value) {
+        if (Math.abs(value) <= stickDeadband) {
             return 0.0;
         }
-        return Math.copySign((Math.abs(value) - STICK_DEADBAND)
-                / (1.0 - STICK_DEADBAND), value);
+        return Math.copySign((Math.abs(value) - stickDeadband)
+                / (1.0 - stickDeadband), value);
     }
 }

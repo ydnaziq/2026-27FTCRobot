@@ -31,10 +31,11 @@ another floor run.
 - Confirm both configured drive motors report encoder counts.
 - Run the 12-inch move on the practice surface and measure actual forward and
   lateral displacement from the robot center.
-- Adjust `COUNTS_PER_INCH` by multiplying its current value by
-  `target distance / measured distance`.
+- Adjust `countsPerInchCorrection` in `/sdcard/FIRST/tuning/encoder_park.json`
+  by multiplying its current value by `target distance / measured distance`.
+  All values in this list live in that file; see [TUNING.md](TUNING.md).
 - Use the encoder difference telemetry to see whether the PID is balancing the
-  sides. Tune `SYNC_KP`, `SYNC_KI`, and `SYNC_KD` in the OpMode if needed.
+  sides. Tune `syncKp`, `syncKi`, and `syncKd` in `encoder_park.json` if needed.
 - If the encoder difference stays near zero but the robot still veers, the cause
   is likely wheel traction, alignment, or unequal effective wheel size. Encoder
   synchronization alone cannot correct that; heading feedback from an IMU is
