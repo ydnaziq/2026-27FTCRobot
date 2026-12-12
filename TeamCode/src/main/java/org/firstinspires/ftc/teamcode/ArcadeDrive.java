@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 
 /** Two-motor arcade drive using gamepad 1 on the FTC Driver Station. */
@@ -14,7 +15,8 @@ public class ArcadeDrive extends LinearOpMode {
     // The numbers below are only the defaults used when a key is missing from the file.
     private double maxDrivePower;
     private double mechanismPower;
-    private double flywheelPower;
+    private double flywheelTargetRpm;
+    private double flywheelCountsPerRevolution;
     private double flywheelStartDelaySeconds;
     private double triggerThreshold;
     private double stickDeadband;
@@ -33,14 +35,20 @@ public class ArcadeDrive extends LinearOpMode {
         // Start at half power. Increase toward 1.0 only after testing the drivetrain.
         maxDrivePower = tuning.getDouble("maxDrivePower", 0.50);
         mechanismPower = tuning.getDouble("mechanismPower", 0.80);
-        flywheelPower = tuning.getDouble("flywheelPower", 1.0);
+        // The flywheel holds a target speed using its encoder, so shots stay consistent
+        // as the battery drains. 28 counts per revolution is a bare REV HD Hex motor;
+        // multiply by the gear ratio if a gearbox is fitted.
+        flywheelTargetRpm = tuning.getDouble("flywheelTargetRpm", 4000.0);
+        flywheelCountsPerRevolution = tuning.getDouble("flywheelCountsPerRevolution", 28.0);
         flywheelStartDelaySeconds = tuning.getDouble("flywheelStartDelaySeconds", 0.5);
         triggerThreshold = tuning.getDouble("triggerThreshold", 0.50);
         stickDeadband = tuning.getDouble("stickDeadband", 0.05);
+
         // 0.5 is the midpoint of the servo range (90 degrees on a typical 180-degree servo).
         double pollenServoStartPosition = tuning.getDouble("pollenServoStartPosition", 0.50);
         double pollenServoUpPosition = tuning.getDouble("pollenServoUpPosition", 1.0);
         double pollenServoDownPosition = tuning.getDouble("pollenServoDownPosition", 0.0);
+        
         // Starting directions for mirrored motors. Verify with the wheels off the floor.
         DcMotor.Direction leftDirection =
                 tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
@@ -51,7 +59,7 @@ public class ArcadeDrive extends LinearOpMode {
         DcMotor leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
         DcMotor rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
         DcMotor intakeMotor = hardwareMap.get(DcMotor.class, intakeMotorName);
-        DcMotor flywheel = hardwareMap.get(DcMotor.class, flywheelMotorName);
+        DcMotorEx flywheel = hardwareMap.get(DcMotorEx.class, flywheelMotorName);
         CRServo crServo = hardwareMap.get(CRServo.class, continuousServoName);
         Servo pollenServo = hardwareMap.get(Servo.class, pollenServoName);
 
@@ -59,7 +67,7 @@ public class ArcadeDrive extends LinearOpMode {
             leftDrive.setPower(0.0);
             rightDrive.setPower(0.0);
             intakeMotor.setPower(0.0);
-            flywheel.setPower(0.0);
+            flywheel.setVelocity(0.0);
             crServo.setPower(0.0);
             pollenServo.setPosition(pollenServoStartPosition);
             leftDrive.setDirection(leftDirection);
@@ -72,7 +80,12 @@ public class ArcadeDrive extends LinearOpMode {
             leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             rightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
             intakeMotor.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-            flywheel.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+            // Velocity control needs the flywheel's encoder cable plugged in.
+            flywheel.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+            flywheel.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            flywheel.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+            double flywheelTargetTicksPerSecond =
+                    flywheelTargetRpm * flywheelCountsPerRevolution / 60.0;
 
             telemetry.addLine("Ready: Arcade Drive");
             telemetry.addLine("Gamepad 1: left stick forward/back, right stick turn");
@@ -120,7 +133,8 @@ public class ArcadeDrive extends LinearOpMode {
                 boolean intakeOn = mechanismsRunning || gamepad1.left_bumper;
                 boolean flywheelOn = flywheelReady || gamepad1.right_bumper;
                 intakeMotor.setPower(intakeOn ? mechanismPower : 0.0);
-                flywheel.setPower(flywheelOn ? flywheelPower : 0.0);
+                flywheel.setVelocity(flywheelOn ? flywheelTargetTicksPerSecond : 0.0);
+                double flywheelRpm = flywheel.getVelocity() * 60.0 / flywheelCountsPerRevolution;
 
                 // Treat triggers as buttons above triggerThreshold. If both are pressed, use the stronger one.
                 double rightTrigger = gamepad1.right_trigger;
@@ -147,6 +161,8 @@ public class ArcadeDrive extends LinearOpMode {
                 telemetry.addData("Intake / flywheel", "%s / %s",
                         mechanismsRunning ? "on" : "off",
                         flywheelReady ? "on" : (mechanismsRunning ? "delayed" : "off"));
+                telemetry.addData("Flywheel RPM", "%.0f / %.0f",
+                        flywheelRpm, flywheelOn ? flywheelTargetRpm : 0.0);
                 telemetry.update();
                 idle();
             }

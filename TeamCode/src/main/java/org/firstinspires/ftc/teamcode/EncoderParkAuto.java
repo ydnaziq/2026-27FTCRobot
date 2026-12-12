@@ -25,6 +25,7 @@ public class EncoderParkAuto extends LinearOpMode {
         double wheelDiameterMm = tuning.getDouble("wheelDiameterMm", 90.0);
         double motorCountsPerRevolution = tuning.getDouble("motorCountsPerRevolution", 28.0);
         double gearReduction = tuning.getDouble("gearReduction", 18.9);
+
         // Calibrate on the assembled robot: multiply this by target / measured distance.
         double countsPerInchCorrection = tuning.getDouble("countsPerInchCorrection", 1.0);
         double countsPerInch = motorCountsPerRevolution * gearReduction
@@ -47,7 +48,8 @@ public class EncoderParkAuto extends LinearOpMode {
         DcMotor.Direction leftDirection =
                 tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
         DcMotor.Direction rightDirection =
-                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD);
+                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD)
+                ;
         // Forward motion was observed as negative left counts and positive right counts.
         int leftEncoderSign = tuning.getInt("leftEncoderSign", -1);
         int rightEncoderSign = tuning.getInt("rightEncoderSign", 1);
@@ -84,8 +86,10 @@ public class EncoderParkAuto extends LinearOpMode {
             if (opModeIsActive()) {
                 int leftTargetTicks = leftEncoderSign * targetTicks;
                 int rightTargetTicks = rightEncoderSign * targetTicks;
+
                 leftDrive.setTargetPosition(leftTargetTicks);
                 rightDrive.setTargetPosition(rightTargetTicks);
+
                 long deadline = System.nanoTime()
                         + (long) (moveTimeoutSeconds * 1_000_000_000L);
                 long previousTime = System.nanoTime();
@@ -97,19 +101,26 @@ public class EncoderParkAuto extends LinearOpMode {
                         && System.nanoTime() < deadline) {
                     long now = System.nanoTime();
                     double dt = Math.max((now - previousTime) / 1_000_000_000.0, 0.001);
+
                     int leftPosition = leftDrive.getCurrentPosition();
                     int rightPosition = rightDrive.getCurrentPosition();
+
                     double leftProgress = leftPosition * leftEncoderSign;
                     double rightProgress = rightPosition * rightEncoderSign;
+
                     double error = leftProgress - rightProgress;
+
                     double leftRpm = leftDrive.getVelocity() * leftEncoderSign
                             * 60.0 / motorCountsPerRevolution;
                     double rightRpm = rightDrive.getVelocity() * rightEncoderSign
                             * 60.0 / motorCountsPerRevolution;
+
                     integralError = clip(integralError + error * dt,
                             -maxIntegralErrorTickSeconds,
                             maxIntegralErrorTickSeconds);
+
                     double derivativeError = (error - previousError) / dt;
+
                     correction = clip(syncKp * error + syncKi * integralError
                                     + syncKd * derivativeError,
                             -maxSyncCorrection, maxSyncCorrection);

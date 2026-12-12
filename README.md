@@ -1,3 +1,75 @@
+## Our Robot Hardware
+
+### Motors
+| Part | REV part # | Encoder counts | Notes |
+|---|---|---|---|
+| Core Hex Motor | REV-41-1300 | 288 per output shaft revolution | Built-in 72:1 gearing |
+| UltraPlanetary Gearbox Kit & HD Hex Motor | REV-41-1600 | 28 per motor revolution × gearbox ratio | Gearbox ratio depends on which cartridges are stacked |
+
+### Servos
+- Smart Robot Servo
+
+### Sensors
+- Potentiometer
+- Distance Sensor
+- Touch Sensor
+- Color Sensor
+- Magnetic Limit Switch
+
+## Our OpModes
+
+Our code is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
+
+| OpMode (Driver Station name) | Type | File | What it does |
+|---|---|---|---|
+| Arcade Drive | TeleOp | `ArcadeDrive.java` | Two-motor arcade drive with intake, flywheel, CR servo and pollen servo controls |
+| Encoder Park (Prototype) | Autonomous | `EncoderParkAuto.java` | Drives straight a short distance using encoders, with PID to keep both sides in sync. Used to calibrate counts per inch |
+| Drive Test (no gamepad) | Autonomous | `DriveTestAuto.java` | Timed test: forward 2 s, turn right 1 s, backward 2 s. Uses the device names `left_drive` and `right_drive` |
+
+### Arcade Drive controls (gamepad 1)
+
+| Control | Action |
+|---|---|
+| Left stick up/down | Drive forward/back |
+| Right stick left/right | Turn |
+| X | Toggle intake and flywheel on/off. The flywheel starts `flywheelStartDelaySeconds` after the intake |
+| Left bumper (hold) | Run intake |
+| Right bumper (hold) | Run flywheel at `flywheelTargetRpm` (speed control using the flywheel encoder) |
+| Right / left trigger (hold) | Run CR servo forward / reverse |
+| A / B | Move pollen servo up / down |
+
+Telemetry shows the left and right drive power and whether the intake and flywheel are on, off or waiting on the delay.
+
+### Robot configuration names
+
+Device names must match the robot configuration exactly (they are case-sensitive). These are the defaults; each one can be changed in the tuning file.
+
+| Device | Default name |
+|---|---|
+| Left drive motor | `leftDrive` |
+| Right drive motor | `rightDrive` |
+| Intake motor | `intakeMotor` |
+| Flywheel motor | `flywheel` |
+| Continuous rotation servo | `crServo` |
+| Pollen servo | `pollenServo` |
+
+## Tuning without rebuilding
+
+Arcade Drive and Encoder Park read their tuning values from JSON files on the Robot Controller when you press INIT:
+
+- `/sdcard/FIRST/tuning/arcade_drive.json`
+- `/sdcard/FIRST/tuning/encoder_park.json`
+
+To try new values, edit the file and press INIT again. You don't need to rebuild the app.
+
+- If a file is missing, it is created with the defaults from the code. If a key is missing, it is added and the values already in the file are kept.
+- If a file can't be parsed, the code defaults are used, the file is left as it is, and the error appears on the Driver Station.
+- During INIT, telemetry shows the file path and every value in use.
+
+Main Arcade Drive values: `maxDrivePower` (0.50), `mechanismPower` (0.80), `flywheelTargetRpm` (4000), `flywheelCountsPerRevolution` (28, a bare HD Hex motor), `flywheelStartDelaySeconds` (0.5), `triggerThreshold` (0.50), `stickDeadband` (0.05), the pollen servo positions, and the motor directions.
+
+Main Encoder Park values: `driveDistanceInches` (12), `drivePower` (0.20), `countsPerInchCorrection` (1.0), the sync PID gains (`syncKp`, `syncKi`, `syncKd`), and the encoder signs. To calibrate, run a move, measure how far the robot actually went, and multiply `countsPerInchCorrection` by target ÷ measured.
+
 ## NOTICE
 
 This repository contains the public FTC SDK for the BIOBUZZ (2026-2027) competition season.
