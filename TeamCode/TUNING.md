@@ -1,14 +1,15 @@
 # Tuning without rebuilding
 
-`ArcadeDrive` and `EncoderParkAuto` read their tuning values (powers, servo
+`ArcadeDrive`, `EncoderParkAuto`, `DriveTestAuto` and the BIOBUZZ park autos read their tuning values (powers, servo
 positions, PID gains, directions, device names) from JSON files on the Robot
 Controller each time you press **INIT**. Change a value, re-INIT, and it takes
 effect. No Android Studio build or redeploy.
 
 | OpMode | File on the robot |
 | --- | --- |
-| Arcade Drive | `/sdcard/FIRST/tuning/arcade_drive.json` |
+| Arcade Drive, Drive Test (names and directions only) | `/sdcard/FIRST/tuning/arcade_drive.json` |
 | Encoder Park (Prototype) | `/sdcard/FIRST/tuning/encoder_park.json` |
+| Park: zone LEFT / zone RIGHT (shared file) | `/sdcard/FIRST/tuning/biobuzz_park.json` |
 
 ## First run
 

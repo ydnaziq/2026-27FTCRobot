@@ -47,12 +47,10 @@ public class EncoderParkAuto extends LinearOpMode {
 
         DcMotor.Direction leftDirection =
                 tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
+        // setDirection() reverses the encoder reading along with the power, so with
+        // correct wiring both encoders count up when the robot drives forward.
         DcMotor.Direction rightDirection =
-                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD)
-                ;
-        // Forward motion was observed as negative left counts and positive right counts.
-        int leftEncoderSign = tuning.getInt("leftEncoderSign", -1);
-        int rightEncoderSign = tuning.getInt("rightEncoderSign", 1);
+                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD);
         tuning.save();
 
         DcMotorEx leftDrive = hardwareMap.get(DcMotorEx.class, leftMotorName);
@@ -84,11 +82,8 @@ public class EncoderParkAuto extends LinearOpMode {
 
             waitForStart();
             if (opModeIsActive()) {
-                int leftTargetTicks = leftEncoderSign * targetTicks;
-                int rightTargetTicks = rightEncoderSign * targetTicks;
-
-                leftDrive.setTargetPosition(leftTargetTicks);
-                rightDrive.setTargetPosition(rightTargetTicks);
+                leftDrive.setTargetPosition(targetTicks);
+                rightDrive.setTargetPosition(targetTicks);
 
                 long deadline = System.nanoTime()
                         + (long) (moveTimeoutSeconds * 1_000_000_000L);
@@ -105,14 +100,11 @@ public class EncoderParkAuto extends LinearOpMode {
                     int leftPosition = leftDrive.getCurrentPosition();
                     int rightPosition = rightDrive.getCurrentPosition();
 
-                    double leftProgress = leftPosition * leftEncoderSign;
-                    double rightProgress = rightPosition * rightEncoderSign;
+                    double error = leftPosition - rightPosition;
 
-                    double error = leftProgress - rightProgress;
-
-                    double leftRpm = leftDrive.getVelocity() * leftEncoderSign
+                    double leftRpm = leftDrive.getVelocity()
                             * 60.0 / motorCountsPerRevolution;
-                    double rightRpm = rightDrive.getVelocity() * rightEncoderSign
+                    double rightRpm = rightDrive.getVelocity()
                             * 60.0 / motorCountsPerRevolution;
 
                     integralError = clip(integralError + error * dt,
@@ -131,9 +123,9 @@ public class EncoderParkAuto extends LinearOpMode {
                     rightDrive.setPower(clip(drivePower + correction, 0.0, 1.0));
 
                     telemetry.addData("Left encoder", "%d / %d",
-                            leftPosition, leftTargetTicks);
+                            leftPosition, targetTicks);
                     telemetry.addData("Right encoder", "%d / %d",
-                            rightPosition, rightTargetTicks);
+                            rightPosition, targetTicks);
                     telemetry.addData("Encoder difference", "%.0f ticks", error);
                     telemetry.addData("PID correction", "%.3f power", correction);
                     telemetry.addData("Left motor RPM", "%.0f", leftRpm);

@@ -10,8 +10,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
  * Timed drive test that needs no gamepad.
  * Drives forward, turns right, drives backward, then stops.
  *
- * Uses the same configuration names and motor directions as ArcadeDrive:
- * "left_drive" and "right_drive".
+ * Reads the motor names and directions from ArcadeDrive's tuning file,
+ * /sdcard/FIRST/tuning/arcade_drive.json, so both op modes agree on "forward".
  */
 @Autonomous(name = "Drive Test (no gamepad)", group = "Test")
 public class DriveTestAuto extends LinearOpMode {
@@ -24,12 +24,18 @@ public class DriveTestAuto extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        leftDrive = hardwareMap.get(DcMotor.class, "leftDrive");
-        rightDrive = hardwareMap.get(DcMotor.class, "rightDrive");
+        TuningConfig tuning = TuningConfig.load("arcade_drive");
+        String leftMotorName = tuning.getString("leftMotorName", "leftDrive");
+        String rightMotorName = tuning.getString("rightMotorName", "rightDrive");
+        DcMotorSimple.Direction leftDirection =
+                tuning.getDirection("leftDirection", DcMotorSimple.Direction.REVERSE);
+        DcMotorSimple.Direction rightDirection =
+                tuning.getDirection("rightDirection", DcMotorSimple.Direction.FORWARD);
 
-        // Keep these the same as ArcadeDrive so both op modes agree on "forward".
-        leftDrive.setDirection(DcMotorSimple.Direction.REVERSE);
-        rightDrive.setDirection(DcMotorSimple.Direction.FORWARD);
+        leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
+        rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
+        leftDrive.setDirection(leftDirection);
+        rightDrive.setDirection(rightDirection);
 
         leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

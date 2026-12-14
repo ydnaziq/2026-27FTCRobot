@@ -27,8 +27,8 @@ If you already use different device names, change `leftMotorName` and
 1. Open the `FtcRobotController` project in Android Studio and deploy the
    **TeamCode** app to the robot's Control Hub or Robot Controller phone.
 2. Connect the gamepad to the **Driver Station** and assign it as **gamepad 1**.
-   On a Logitech F310, press **START + A** and confirm the User 1 gamepad icon.
-   Other controller models may use different button labels.
+   Press **START + A** on the controller (Xbox 360, Logitech F310 and similar)
+   and confirm the User 1 gamepad icon.
 3. Select **Arcade Drive** in the TeleOp list, press **INIT**, then **START**.
 4. Use the **left stick up/down** for forward/reverse and the **right stick
    left/right** to turn. You can drive and turn together, or turn in place.
