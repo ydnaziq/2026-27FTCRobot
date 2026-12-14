@@ -54,7 +54,7 @@ if they still get in each other's way.
 5. Stops and holds still.
 
 The drive motors' encoders are **not** used. Straight moves are timed, with power
-multiplied by `nominalVoltage ÷ battery voltage`, so that a full and a tired
+multiplied by `NOMINAL_VOLTAGE` (12.0) ÷ battery voltage, so that a full and a tired
 battery cover about the same distance. That compensation is approximate. Voltage
 sag, speeding up and slowing down, and the floor surface still cause some variation,
 so measure it (see below) instead of trusting it.
@@ -83,28 +83,34 @@ Values that differ between the two entries start with `zoneLeft_` or `zoneRight_
 | `zoneLeft_parkSeconds`, `zoneRight_parkSeconds` | 1.5 | Time driving into the zone |
 | `zoneLeft_startDelaySeconds`, `zoneRight_startDelaySeconds` | 0.0 | Wait before moving |
 | `drivePower` | 0.30 | Power for the straight moves, before battery compensation |
-| `nominalVoltage` | 12.0 | Battery compensation reference |
-| `voltageFilter` | 0.1 | Smoothing for the voltage reading (smaller = smoother) |
-| `settleSeconds` | 0.3 | Pause before and after the turn |
-| `turnDegrees` | 90 | Size of the turn; the direction comes from the entry |
-| `turnPower`, `minTurnPower`, `turnKp` | 0.30, 0.10, 0.015 | Turn speed and how hard it corrects |
-| `turnToleranceDegrees`, `turnTimeoutSeconds` | 2.0, 3.0 | When the turn counts as done |
-| `headingKp`, `maxSteer` | 0.02, 0.20 | How hard it steers to drive straight |
-| `hubLogoDirection`, `hubUsbDirection` | UP, FORWARD | How the Control Hub is mounted |
-| `leftMotorName`, `rightMotorName`, `imuName` | leftDrive, rightDrive, imu | Configuration names |
+| `leftMotorName`, `rightMotorName` | leftDrive, rightDrive | Configuration names |
 | `leftDirection`, `rightDirection` | REVERSE, FORWARD | Same as Arcade Drive |
+
+Everything else is a constant at the top of `BiobuzzParkBase.java`. You'll set those
+once, and changing them needs a rebuild:
+
+| Constant | Value | What it does |
+| --- | --- | --- |
+| `HUB_LOGO`, `HUB_USB` | UP, FORWARD | How the Control Hub is mounted (Encoder Park uses these too) |
+| `NOMINAL_VOLTAGE` | 12.0 | Power is multiplied by this ÷ battery voltage |
+| `HEADING_KP`, `MAX_STEER` | 0.02, 0.20 | How hard it steers to drive straight |
+| `TURN_KP`, `TURN_MAX_POWER`, `TURN_MIN_POWER` | 0.015, 0.30, 0.10 | Turn speed and how hard it corrects |
+| `TURN_TOLERANCE_DEGREES`, `TURN_TIMEOUT_SECONDS` | 2.0, 3.0 | When the turn counts as done |
+| `SETTLE_MS` | 300 | Pause before and after the turn |
+
+The IMU must be named `imu` in the robot configuration (the Control Hub's default).
 
 The leave and park defaults are guesses. Expect to change them.
 
 ### Tuning order
 
 1. **IMU direction.** During INIT, turn the robot left by hand. The `Heading` line
-   must go **up**. If it goes down or barely changes, fix `hubLogoDirection`
-   (which way the REV logo faces) and `hubUsbDirection` (which way the USB ports
-   face) and re-INIT.
+   must go **up**. If it goes down or barely changes, change `HUB_LOGO` (which way
+   the REV logo faces) and `HUB_USB` (which way the USB ports face) in
+   `BiobuzzParkBase.java` and rebuild.
 2. **Turn.** Set both `leaveSeconds` and `parkSeconds` to 0, run, and check the robot
-   turns close to 90°. If it overshoots or wobbles, lower `turnKp` or `turnPower`.
-   If it stops short, raise `minTurnPower`.
+   turns close to 90°. If it overshoots or wobbles, lower `TURN_KP` or
+   `TURN_MAX_POWER`. If it stops short, raise `TURN_MIN_POWER`.
 3. **Leave.** Set `leaveSeconds` so the robot clearly gets off the wall: about
    4–6 in of gap. With an 18 in robot, the gap has to stay under 11 in or the
    robot can't reach the zone afterwards.
@@ -115,13 +121,13 @@ The leave and park defaults are guesses. Expect to change them.
    each time. If every run lands in the zone with room to spare, it's ready. If not,
    see the encoder option below.
 
-Telemetry during the run shows the step, time, heading, battery voltage and the
-compensation multiplier.
+During INIT, telemetry shows the battery voltage and heading. During the run it
+shows the time and heading for each drive and the heading during the turn.
 
 ## Encoder Park (calibration tool)
 
 `EncoderParkAuto.java` (**Encoder Park (Prototype)**) drives a short straight move
-with `RUN_TO_POSITION` and a PID that keeps the two encoders in step. It isn't a
+with `RUN_TO_POSITION`, steering with the Control Hub IMU to stay straight. It isn't a
 match auto. Use it to check the drive encoders and calibrate counts per inch, in
 `/sdcard/FIRST/tuning/encoder_park.json`.
 
@@ -146,5 +152,9 @@ the wheel turns forward. If the left counts down, check the left motor's power c
 for swapped polarity, then flip `leftDirection` in both `arcade_drive.json` and
 `encoder_park.json`.
 
-`leftEncoderSign` and `rightEncoderSign` may still be in `encoder_park.json` on the
-robot from older versions. They are ignored now; delete them to avoid confusion.
+Older versions put `leftEncoderSign`, `rightEncoderSign`, `syncKp`, `syncKi`,
+`syncKd`, `maxSyncCorrection` and `maxIntegralErrorTickSeconds` in
+`encoder_park.json`. They are ignored now; delete them from the file on the robot to
+avoid confusion. Likewise, `biobuzz_park.json` may still hold `nominalVoltage`,
+`voltageFilter`, `settleSeconds`, `turn…`, `heading…`, `maxSteer`, `hub…` and
+`imuName` from before those became constants.
