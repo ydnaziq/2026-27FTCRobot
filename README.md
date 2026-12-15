@@ -34,13 +34,13 @@ Our code is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 |---|---|
 | Left stick up/down | Drive forward/back |
 | Right stick left/right | Turn |
-| X | Toggle intake and flywheel on/off. The flywheel starts `flywheelStartDelaySeconds` after the intake |
+| X | Toggle intake, CR servo and flywheel on/off. The intake and CR servo start immediately; the flywheel starts `flywheelStartDelaySeconds` (0.5 s) later |
 | Left bumper (hold) | Run intake |
 | Right bumper (hold) | Run flywheel at `flywheelTargetRpm` (speed control using the flywheel encoder) |
-| Right / left trigger (hold) | Run CR servo forward / reverse |
+| Right / left trigger (hold) | Run CR servo forward / reverse. Overrides the X toggle while held |
 | A / B | Move pollen servo up / down |
 
-Telemetry shows the left and right drive power and whether the intake and flywheel are on, off or waiting on the delay.
+Telemetry shows the left and right drive power and whether the intake, flywheel and CR servo are on or off, and whether the flywheel is waiting on its delay.
 
 ### Robot configuration names
 

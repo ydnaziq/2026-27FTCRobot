@@ -116,7 +116,7 @@ public class ArcadeDrive extends LinearOpMode {
                 leftDrive.setPower(leftPower);
                 rightDrive.setPower(rightPower);
 
-                // X toggles the intake immediately and the flywheel after a short delay.
+                // X toggles the intake and CR servo immediately and the flywheel after a short delay.
                 boolean currentX = gamepad1.x;
                 if (currentX && !previousX) {
                     mechanismsRunning = !mechanismsRunning;
@@ -137,9 +137,10 @@ public class ArcadeDrive extends LinearOpMode {
                 double flywheelRpm = flywheel.getVelocity() * 60.0 / flywheelCountsPerRevolution;
 
                 // Treat triggers as buttons above triggerThreshold. If both are pressed, use the stronger one.
+                // A held trigger overrides the X toggle, so the left trigger can still reverse it.
                 double rightTrigger = gamepad1.right_trigger;
                 double leftTrigger = gamepad1.left_trigger;
-                double crServoPower = 0.0;
+                double crServoPower = mechanismsRunning ? mechanismPower : 0.0;
                 if (rightTrigger > triggerThreshold || leftTrigger > triggerThreshold) {
                     if (rightTrigger > leftTrigger) {
                         crServoPower = mechanismPower;
@@ -158,9 +159,10 @@ public class ArcadeDrive extends LinearOpMode {
 
                 telemetry.addData("Left power", "%.2f", leftPower);
                 telemetry.addData("Right power", "%.2f", rightPower);
-                telemetry.addData("Intake / flywheel", "%s / %s",
+                telemetry.addData("Intake / flywheel / CR servo", "%s / %s / %s",
                         mechanismsRunning ? "on" : "off",
-                        flywheelReady ? "on" : (mechanismsRunning ? "delayed" : "off"));
+                        flywheelReady ? "on" : (mechanismsRunning ? "delayed" : "off"),
+                        mechanismsRunning ? "on" : "off");
                 telemetry.addData("Flywheel RPM", "%.0f / %.0f",
                         flywheelRpm, flywheelOn ? flywheelTargetRpm : 0.0);
                 telemetry.update();
