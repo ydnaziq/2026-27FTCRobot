@@ -1,45 +1,44 @@
-# Tuning without rebuilding
+# Tuning with FTC Dashboard
 
-`ArcadeDrive`, `EncoderParkAuto`, `DriveTestAuto` and the BIOBUZZ park autos read their tuning values (powers, servo
-positions, distances and times, directions, device names) from JSON files on the Robot
-Controller each time you press **INIT**. Change a value, re-INIT, and it takes
-effect. No Android Studio build or redeploy.
+Tuning values (powers, servo positions, distances and times, directions, device
+names) are `public static` fields at the top of each OpMode, in classes marked
+`@Config`. [FTC Dashboard](https://acmerobotics.github.io/ftc-dashboard/) shows
+them in a browser, and you can change them while the robot runs.
 
-| OpMode | File on the robot |
+| Dashboard group | OpMode |
 | --- | --- |
-| Arcade Drive, Drive Test (names and directions only) | `/sdcard/FIRST/tuning/arcade_drive.json` |
-| Encoder Park (Prototype) | `/sdcard/FIRST/tuning/encoder_park.json` |
-| Park: zone LEFT / zone RIGHT (shared file) | `/sdcard/FIRST/tuning/biobuzz_park.json` |
+| `ArcadeDrive` | Arcade Drive. Drive Test uses its motor names and directions too |
+| `EncoderParkAuto` | Encoder Park (Prototype) |
+| `BiobuzzParkBase` | Park: zone LEFT and Park: zone RIGHT (`ZONE_LEFT_…` / `ZONE_RIGHT_…`) |
 
-## First run
+## Opening the dashboard
 
-You don't need to make the files yourself. The first time you INIT an OpMode,
-it writes its file with the default values from the code. The Driver Station
-shows the file path and every value in use.
+1. Connect the laptop to the Control Hub's Wi-Fi. The password is in the Driver
+   Station under **Program and Manage**.
+2. Open `http://192.168.43.1:8080/dash` in a browser.
+3. Open the **Configuration** panel, change a value, and save it.
 
-## Editing the values
+## When a change takes effect
 
-With the laptop connected to the Control Hub (USB or its Wi-Fi), pull the
-file, edit it, and push it back:
+- **Arcade Drive:** powers, the flywheel RPM, the trigger threshold, the deadband
+  and the pollen servo up/down positions apply immediately, even while driving.
+  Device names, directions and the pollen start position apply at the next INIT.
+- **Encoder Park and the park autos:** at the next INIT. Values are copied when the
+  run starts, so a change can't alter a move that's already running.
 
-```sh
-adb pull /sdcard/FIRST/tuning/arcade_drive.json
-# edit arcade_drive.json in any text editor
-adb push arcade_drive.json /sdcard/FIRST/tuning/arcade_drive.json
-```
+## Keeping good values
 
-Then press INIT again on the Driver Station. Over Wi-Fi, first run
-`adb connect 192.168.43.1:5555`.
+Dashboard changes live only in the robot app's memory. They are lost when the robot
+app restarts or you deploy new code. Once a value works, copy it into the field's
+default in the `.java` file and redeploy.
 
-## Rules
+## Deploying code
 
-- The file has to be valid JSON: double quotes around keys, no trailing comma,
-  no comments. If it can't be read, the OpMode uses the defaults in code,
-  shows a **Tuning problem** line on the Driver Station, and doesn't touch
-  your file.
-- Directions are `"FORWARD"` or `"REVERSE"`.
-- If you delete a key, the default from the code is used and the key is added
-  back to the file at the next INIT.
-- The defaults in the Java code only apply when a key is missing. Once a file
-  exists, changing a default in code does **not** change the robot. Edit the
-  file, or delete the file so it is rewritten from the code.
+Build and run **TeamCode** from Android Studio. Over Wi-Fi, connect the laptop to the
+Control Hub's network and run `adb connect 192.168.43.1:5555` first.
+
+## Older JSON files
+
+Earlier versions read values from `/sdcard/FIRST/tuning/*.json`. The code no longer
+reads these files. If any values were tuned in them, copy those values into the
+Java defaults.

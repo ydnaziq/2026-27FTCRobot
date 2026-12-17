@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -16,7 +17,11 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  * Path: drive forward off the wall (LEAVE), turn 90 degrees toward the LOADING ZONE,
  * drive forward into it (PARK). Straight moves are timed with battery-compensated
  * power; the Control Hub IMU keeps the robot straight and makes the turn.
+ *
+ * The public static fields can be changed from FTC Dashboard
+ * (http://192.168.43.1:8080/dash); changes take effect at the next INIT.
  */
+@Config
 public abstract class BiobuzzParkBase extends LinearOpMode {
     /** True when the LOADING ZONE is on the robot's left at the start. */
     protected abstract boolean zoneOnLeft();
@@ -39,6 +44,19 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
     private static final double TURN_TIMEOUT_SECONDS = 3.0;
     private static final long SETTLE_MS = 300;          // pause before and after the turn
 
+    // Values to tune at the field.
+    public static String LEFT_MOTOR_NAME = "leftDrive";
+    public static String RIGHT_MOTOR_NAME = "rightDrive";
+    public static DcMotor.Direction LEFT_DIRECTION = DcMotor.Direction.REVERSE;
+    public static DcMotor.Direction RIGHT_DIRECTION = DcMotor.Direction.FORWARD;
+    public static double ZONE_LEFT_START_DELAY_SECONDS = 0.0;
+    public static double ZONE_LEFT_LEAVE_SECONDS = 0.5;
+    public static double ZONE_LEFT_PARK_SECONDS = 1.5;
+    public static double ZONE_RIGHT_START_DELAY_SECONDS = 0.0;
+    public static double ZONE_RIGHT_LEAVE_SECONDS = 0.5;
+    public static double ZONE_RIGHT_PARK_SECONDS = 1.5;
+    public static double DRIVE_POWER = 0.30;
+
     private DcMotor leftDrive;
     private DcMotor rightDrive;
     private IMU imu;
@@ -46,26 +64,10 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
     @Override
     public void runOpMode() {
         boolean left = zoneOnLeft();
-        String prefix = left ? "zoneLeft_" : "zoneRight_";
-
-        // Values to tune at the field, from /sdcard/FIRST/tuning/biobuzz_park.json.
-        TuningConfig tuning = TuningConfig.load("biobuzz_park");
-        String leftMotorName = tuning.getString("leftMotorName", "leftDrive");
-        String rightMotorName = tuning.getString("rightMotorName", "rightDrive");
-        DcMotor.Direction leftDirection =
-                tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
-        DcMotor.Direction rightDirection =
-                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD);
-        double startDelaySeconds = tuning.getDouble(prefix + "startDelaySeconds", 0.0);
-        double leaveSeconds = tuning.getDouble(prefix + "leaveSeconds", 0.5);
-        double parkSeconds = tuning.getDouble(prefix + "parkSeconds", 1.5);
-        double drivePower = tuning.getDouble("drivePower", 0.30);
-        tuning.save();
-
-        leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
-        rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
-        leftDrive.setDirection(leftDirection);
-        rightDrive.setDirection(rightDirection);
+        leftDrive = hardwareMap.get(DcMotor.class, LEFT_MOTOR_NAME);
+        rightDrive = hardwareMap.get(DcMotor.class, RIGHT_MOTOR_NAME);
+        leftDrive.setDirection(LEFT_DIRECTION);
+        rightDrive.setDirection(RIGHT_DIRECTION);
         leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -81,10 +83,16 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
                     + ", back on the ALLIANCE wall, facing into the field.");
             telemetry.addData("Battery", "%.2f V", readVoltage());
             telemetry.addData("Heading (turn left by hand = goes up)", "%.1f", getHeading());
-            tuning.report(telemetry);
             telemetry.update();
         }
         imu.resetYaw();
+
+        // Copy the values at START so a Dashboard change can't alter a run in progress.
+        double startDelaySeconds =
+                left ? ZONE_LEFT_START_DELAY_SECONDS : ZONE_RIGHT_START_DELAY_SECONDS;
+        double leaveSeconds = left ? ZONE_LEFT_LEAVE_SECONDS : ZONE_RIGHT_LEAVE_SECONDS;
+        double parkSeconds = left ? ZONE_LEFT_PARK_SECONDS : ZONE_RIGHT_PARK_SECONDS;
+        double drivePower = DRIVE_POWER;
 
         try {
             sleep((long) (startDelaySeconds * 1000));

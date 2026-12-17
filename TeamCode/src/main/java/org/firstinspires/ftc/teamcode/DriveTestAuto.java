@@ -3,15 +3,13 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 /**
  * Timed drive test that needs no gamepad.
  * Drives forward, turns right, drives backward, then stops.
  *
- * Reads the motor names and directions from ArcadeDrive's tuning file,
- * /sdcard/FIRST/tuning/arcade_drive.json, so both op modes agree on "forward".
+ * Uses ArcadeDrive's motor names and directions, so both op modes agree on "forward".
  */
 @Autonomous(name = "Drive Test (no gamepad)", group = "Test")
 public class DriveTestAuto extends LinearOpMode {
@@ -24,18 +22,10 @@ public class DriveTestAuto extends LinearOpMode {
 
     @Override
     public void runOpMode() {
-        TuningConfig tuning = TuningConfig.load("arcade_drive");
-        String leftMotorName = tuning.getString("leftMotorName", "leftDrive");
-        String rightMotorName = tuning.getString("rightMotorName", "rightDrive");
-        DcMotorSimple.Direction leftDirection =
-                tuning.getDirection("leftDirection", DcMotorSimple.Direction.REVERSE);
-        DcMotorSimple.Direction rightDirection =
-                tuning.getDirection("rightDirection", DcMotorSimple.Direction.FORWARD);
-
-        leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
-        rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
-        leftDrive.setDirection(leftDirection);
-        rightDrive.setDirection(rightDirection);
+        leftDrive = hardwareMap.get(DcMotor.class, ArcadeDrive.LEFT_MOTOR_NAME);
+        rightDrive = hardwareMap.get(DcMotor.class, ArcadeDrive.RIGHT_MOTOR_NAME);
+        leftDrive.setDirection(ArcadeDrive.LEFT_DIRECTION);
+        rightDrive.setDirection(ArcadeDrive.RIGHT_DIRECTION);
 
         leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);

@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -12,49 +13,52 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 /**
  * Low-speed encoder move for checking the drive encoders and calibrating counts per
  * inch. The Control Hub IMU keeps the robot straight. Not a match autonomous.
+ *
+ * The public static fields can be changed from FTC Dashboard
+ * (http://192.168.43.1:8080/dash); changes take effect at the next INIT.
  */
+@Config
 @Autonomous(name = "Encoder Park (Prototype)", group = "Autonomous")
 public class EncoderParkAuto extends LinearOpMode {
     private static final double MM_PER_INCH = 25.4;
     private static final double HEADING_KP = 0.02; // steering per degree of heading error
     private static final double MAX_STEER = 0.10;
 
+    public static String LEFT_MOTOR_NAME = "leftDrive";
+    public static String RIGHT_MOTOR_NAME = "rightDrive";
+    // setDirection() reverses the encoder reading along with the power, so with
+    // correct wiring both encoders count up when the robot drives forward.
+    public static DcMotor.Direction LEFT_DIRECTION = DcMotor.Direction.REVERSE;
+    public static DcMotor.Direction RIGHT_DIRECTION = DcMotor.Direction.FORWARD;
+
+    // 90 mm wheels, 18.9:1 UltraPlanetary, 28 counts per motor revolution, 1:1 chain.
+    public static double WHEEL_DIAMETER_MM = 90.0;
+    public static double MOTOR_COUNTS_PER_REVOLUTION = 28.0;
+    public static double GEAR_REDUCTION = 18.9;
+    // Calibrate: multiply this by target / measured distance.
+    public static double COUNTS_PER_INCH_CORRECTION = 1.0;
+    public static double DRIVE_DISTANCE_INCHES = 12.0;
+    public static double DRIVE_POWER = 0.20;
+    public static double MOVE_TIMEOUT_SECONDS = 4.0;
+
     @Override
     public void runOpMode() {
-        // Every tuning value is read at INIT from /sdcard/FIRST/tuning/encoder_park.json.
-        TuningConfig tuning = TuningConfig.load("encoder_park");
-        String leftMotorName = tuning.getString("leftMotorName", "leftDrive");
-        String rightMotorName = tuning.getString("rightMotorName", "rightDrive");
-        // setDirection() reverses the encoder reading along with the power, so with
-        // correct wiring both encoders count up when the robot drives forward.
-        DcMotor.Direction leftDirection =
-                tuning.getDirection("leftDirection", DcMotor.Direction.REVERSE);
-        DcMotor.Direction rightDirection =
-                tuning.getDirection("rightDirection", DcMotor.Direction.FORWARD);
-
-        // 90 mm wheels, 18.9:1 UltraPlanetary, 28 counts per motor revolution, 1:1 chain.
-        double wheelDiameterMm = tuning.getDouble("wheelDiameterMm", 90.0);
-        double motorCountsPerRevolution = tuning.getDouble("motorCountsPerRevolution", 28.0);
-        double gearReduction = tuning.getDouble("gearReduction", 18.9);
-        // Calibrate: multiply this by target / measured distance.
-        double countsPerInchCorrection = tuning.getDouble("countsPerInchCorrection", 1.0);
-        double driveDistanceInches = tuning.getDouble("driveDistanceInches", 12.0);
-        double drivePower = tuning.getDouble("drivePower", 0.20);
-        double moveTimeoutSeconds = tuning.getDouble("moveTimeoutSeconds", 4.0);
-        tuning.save();
-
-        double countsPerInch = motorCountsPerRevolution * gearReduction
-                / (Math.PI * wheelDiameterMm / MM_PER_INCH) * countsPerInchCorrection;
+        // Copy the values at INIT so a Dashboard change can't alter a move in progress.
+        double drivePower = DRIVE_POWER;
+        double moveTimeoutSeconds = MOVE_TIMEOUT_SECONDS;
+        double driveDistanceInches = DRIVE_DISTANCE_INCHES;
+        double countsPerInch = MOTOR_COUNTS_PER_REVOLUTION * GEAR_REDUCTION
+                / (Math.PI * WHEEL_DIAMETER_MM / MM_PER_INCH) * COUNTS_PER_INCH_CORRECTION;
         int targetTicks = (int) Math.round(driveDistanceInches * countsPerInch);
 
-        DcMotor leftDrive = hardwareMap.get(DcMotor.class, leftMotorName);
-        DcMotor rightDrive = hardwareMap.get(DcMotor.class, rightMotorName);
+        DcMotor leftDrive = hardwareMap.get(DcMotor.class, LEFT_MOTOR_NAME);
+        DcMotor rightDrive = hardwareMap.get(DcMotor.class, RIGHT_MOTOR_NAME);
         IMU imu = hardwareMap.get(IMU.class, "imu");
         imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
                 BiobuzzParkBase.HUB_LOGO, BiobuzzParkBase.HUB_USB)));
 
-        leftDrive.setDirection(leftDirection);
-        rightDrive.setDirection(rightDirection);
+        leftDrive.setDirection(LEFT_DIRECTION);
+        rightDrive.setDirection(RIGHT_DIRECTION);
         leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         leftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
@@ -65,7 +69,6 @@ public class EncoderParkAuto extends LinearOpMode {
                 driveDistanceInches, drivePower * 100.0);
         telemetry.addData("Counts/in", "%.1f, target %d counts", countsPerInch, targetTicks);
         telemetry.addLine("Verify clear path and motor direction before START.");
-        tuning.report(telemetry);
         telemetry.update();
 
         waitForStart();

@@ -10,9 +10,8 @@ something goes wrong.
       in the Autonomous list).
 - [ ] Battery charged, plus a drained one (about 12.0 V) for the battery check.
 - [ ] 23 × 11 in box taped against a wall, start tile marked next to it.
-- [ ] Tape measure, laptop with `adb`, a box or blocks to lift the robot.
-- [ ] Old keys deleted from `biobuzz_park.json` (list in
-      [AUTONOMOUS.md](AUTONOMOUS.md#old-keys-to-delete)).
+- [ ] Tape measure, laptop on the Control Hub Wi-Fi with FTC Dashboard open
+      (`http://192.168.43.1:8080/dash`), a box or blocks to lift the robot.
 - [ ] Heading check passes: turn the robot left by hand during INIT, `Heading` goes up.
 
 ## Symptoms
@@ -21,8 +20,7 @@ something goes wrong.
 
 | Message or sign | Cause | Fix |
 | --- | --- | --- |
-| "Unable to find a hardware device with name …" | A name in the JSON or code doesn't match the robot configuration | Compare `leftMotorName` / `rightMotorName` in `biobuzz_park.json` with Configure Robot. The IMU must be named `imu`. Names are case-sensitive. |
-| **Tuning problem** line on the Driver Station | The JSON file isn't valid (missing quote, trailing comma) | Fix the file and re-INIT. Until then the code defaults are used. |
+| "Unable to find a hardware device with name …" | A name in the code doesn't match the robot configuration | Compare `LEFT_MOTOR_NAME` / `RIGHT_MOTOR_NAME` in `BiobuzzParkBase` with Configure Robot. The IMU must be named `imu`. Names are case-sensitive. |
 | The park entries aren't in the list | The new app isn't on the hub | Rebuild and deploy from Android Studio. |
 
 ### The heading is wrong
@@ -41,13 +39,13 @@ something goes wrong.
 | Turns much more or less than 90° | Heading reads too little or too much, usually mounting | Heading check; a quarter turn by hand should read about 90. |
 | Overshoots and wobbles back | Turning too hard | Lower `TURN_KP` or `TURN_MAX_POWER` in `BiobuzzParkBase.java`. |
 | Stops a few degrees short and sits there | Too little power near the end | Raise `TURN_MIN_POWER`. |
-| A corner scrapes the wall while turning | Leave gap is under about 4 in | Raise `…leaveSeconds`. |
+| A corner scrapes the wall while turning | Leave gap is under about 4 in | Raise `…LEAVE_SECONDS`. |
 
 ### The robot drives the wrong way or curves
 
 | What you see | Cause | Fix |
 | --- | --- | --- |
-| Drives backward | Both motor directions reversed | Swap `leftDirection` and `rightDirection` in `biobuzz_park.json`, and check they match `arcade_drive.json`. |
+| Drives backward | Both motor directions reversed | Swap `LEFT_DIRECTION` and `RIGHT_DIRECTION` in `BiobuzzParkBase`, and check they match `ArcadeDrive`. |
 | Spins in place instead of driving | One direction is wrong | Flip that side's direction. Check with Arcade Drive first, which uses the same settings. |
 | Curves steadily even though the heading looks right | Shouldn't happen if the IMU works: steering corrects drift | Check the heading reading during the run. If it stays near the target while the robot visibly curves, the hub is loose or mounted wrong. |
 | Pulls right a bit, then corrects | Normal | The IMU is fixing your drivetrain's pull to the right. |
@@ -56,17 +54,17 @@ something goes wrong.
 
 | What you see | Cause | Fix |
 | --- | --- | --- |
-| Gap after leave isn't 6–7 in | `…leaveSeconds` not tuned yet | new = old × target ÷ measured. |
-| Front of the robot isn't mid-zone | `…parkSeconds` not tuned yet | Same formula. Expect it to end up under 1 s. |
-| Changed a value but nothing happened | Edited the wrong key, or didn't re-INIT | Use `zoneLeft_…` keys for Zone LEFT, `zoneRight_…` for Zone RIGHT. Push the file, then press INIT again. |
-| Zone LEFT hits the rear wall | `zoneLeft_parkSeconds` far too long | Lower it. Touching a wall at the end of AUTO also loses LEAVE. |
+| Gap after leave isn't 6–7 in | `…LEAVE_SECONDS` not tuned yet | new = old × target ÷ measured. |
+| Front of the robot isn't mid-zone | `…PARK_SECONDS` not tuned yet | Same formula. Expect it to end up under 1 s. |
+| Changed a value but nothing happened | Changed the wrong field, didn't save it in Dashboard, or didn't re-INIT | Use `ZONE_LEFT_…` fields for Zone LEFT, `ZONE_RIGHT_…` for Zone RIGHT. Save in Dashboard, then press INIT again. |
+| Zone LEFT hits the rear wall | `ZONE_LEFT_PARK_SECONDS` far too long | Lower it. Touching a wall at the end of AUTO also loses LEAVE. |
 | Same settings, different distances each run | Battery, floor, or wheel slip | Note the battery voltage each run (shown during INIT). If the spread is bigger than the zone allows, the straight drives need encoders or the distance sensor. |
 
 ### The robot doesn't move at all
 
 - Is the battery above about 12 V? Check the Driver Station.
 - Did you press START after INIT?
-- Are `leaveSeconds` and `parkSeconds` both 0 from the turn test?
+- Are `…LEAVE_SECONDS` and `…PARK_SECONDS` both 0 from the turn test?
 - Does Arcade Drive move the robot? If not, it's wiring or configuration, not the auto.
 
 ## Run log
@@ -74,7 +72,7 @@ something goes wrong.
 Record every run. Measure the gap from the wall after leave and where the front of
 the robot stops relative to the zone (negative = short, positive = past its start).
 
-| # | Entry (L/R) | Battery V | leaveSeconds | Gap (in) | parkSeconds | Front vs zone (in) | In zone? | Notes |
+| # | Entry (L/R) | Battery V | LEAVE_SECONDS | Gap (in) | PARK_SECONDS | Front vs zone (in) | In zone? | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 |  |  |  |  |  |  |  |  |
 | 2 |  |  |  |  |  |  |  |  |
@@ -93,8 +91,8 @@ Copy these into the team notebook once both zones pass the battery check.
 
 | Key | Value |
 | --- | --- |
-| `zoneLeft_leaveSeconds` |  |
-| `zoneLeft_parkSeconds` |  |
-| `zoneRight_leaveSeconds` |  |
-| `zoneRight_parkSeconds` |  |
+| `ZONE_LEFT_LEAVE_SECONDS` |  |
+| `ZONE_LEFT_PARK_SECONDS` |  |
+| `ZONE_RIGHT_LEAVE_SECONDS` |  |
+| `ZONE_RIGHT_PARK_SECONDS` |  |
 | `HUB_LOGO` / `HUB_USB` (if changed) |  |

@@ -50,9 +50,9 @@ if they still get in each other's way.
 ### What the robot does
 
 1. Waits `startDelaySeconds`.
-2. **Leave:** drives forward for `leaveSeconds`, holding heading 0° with the IMU.
+2. **Leave:** drives forward for `…LEAVE_SECONDS`, holding heading 0° with the IMU.
 3. Turns 90° toward the LOADING ZONE using the IMU.
-4. **Park:** drives forward for `parkSeconds`, holding the new heading.
+4. **Park:** drives forward for `…PARK_SECONDS`, holding the new heading.
 5. Stops and holds still.
 
 The drive motors' encoders are **not** used. Straight moves are timed, with power
@@ -76,20 +76,21 @@ safer than long.
 
 ## Tuning the park autos
 
-All values are in `/sdcard/FIRST/tuning/biobuzz_park.json` (see [TUNING.md](TUNING.md)).
-Values that differ between the two entries start with `zoneLeft_` or `zoneRight_`.
+These are the `public static` fields at the top of `BiobuzzParkBase.java`. Change
+them in FTC Dashboard under `BiobuzzParkBase` (see [TUNING.md](TUNING.md)), then re-INIT.
+Values that differ between the two entries start with `ZONE_LEFT_` or `ZONE_RIGHT_`.
 
-| Key | Default | What it does |
+| Field | Default | What it does |
 | --- | --- | --- |
-| `zoneLeft_leaveSeconds`, `zoneRight_leaveSeconds` | 0.5 | Time driving off the wall |
-| `zoneLeft_parkSeconds`, `zoneRight_parkSeconds` | 1.5 | Time driving into the zone |
-| `zoneLeft_startDelaySeconds`, `zoneRight_startDelaySeconds` | 0.0 | Wait before moving |
-| `drivePower` | 0.30 | Power for the straight moves, before battery compensation |
-| `leftMotorName`, `rightMotorName` | leftDrive, rightDrive | Configuration names |
-| `leftDirection`, `rightDirection` | REVERSE, FORWARD | Same as Arcade Drive |
+| `ZONE_LEFT_LEAVE_SECONDS`, `ZONE_RIGHT_LEAVE_SECONDS` | 0.5 | Time driving off the wall |
+| `ZONE_LEFT_PARK_SECONDS`, `ZONE_RIGHT_PARK_SECONDS` | 1.5 | Time driving into the zone |
+| `ZONE_LEFT_START_DELAY_SECONDS`, `ZONE_RIGHT_START_DELAY_SECONDS` | 0.0 | Wait before moving |
+| `DRIVE_POWER` | 0.30 | Power for the straight moves, before battery compensation |
+| `LEFT_MOTOR_NAME`, `RIGHT_MOTOR_NAME` | leftDrive, rightDrive | Configuration names |
+| `LEFT_DIRECTION`, `RIGHT_DIRECTION` | REVERSE, FORWARD | Same as Arcade Drive |
 
-Everything else is a constant at the top of `BiobuzzParkBase.java`. You'll set those
-once, and changing them needs a rebuild:
+Everything else is a `private static final` constant in the same file. You'll set
+those once, and changing them needs a rebuild:
 
 | Constant | Value | What it does |
 | --- | --- | --- |
@@ -106,47 +107,38 @@ The leave and park defaults are guesses. Expect to change them.
 
 ### What to aim for
 
-| Key | Measure | Target |
+| Field | Measure | Target |
 | --- | --- | --- |
-| `…leaveSeconds` | Gap between the robot's back and the wall after the first drive | **6–7 in.** Safe range about 4–10 in. Under 4 in, a corner of an 18 in robot swings into the wall during the turn. Over 10 in, the robot's side ends up past the zone's 11 in depth and it can't park. |
-| `…parkSeconds` | Where the front of the robot stops, measured along the wall | **Middle of the zone**, about 14–15 in of travel for an 18 in robot. The default 1.5 s probably goes further than that, so expect to lower it, likely to under 1 s. |
-| `…startDelaySeconds` | Whether your alliance partner is in the way | Leave at 0 unless the robots collide. |
-| `drivePower` | — | Leave at 0.30. Changing it means re-tuning every time above. |
+| `…LEAVE_SECONDS` | Gap between the robot's back and the wall after the first drive | **6–7 in.** Safe range about 4–10 in. Under 4 in, a corner of an 18 in robot swings into the wall during the turn. Over 10 in, the robot's side ends up past the zone's 11 in depth and it can't park. |
+| `…PARK_SECONDS` | Where the front of the robot stops, measured along the wall | **Middle of the zone**, about 14–15 in of travel for an 18 in robot. The default 1.5 s probably goes further than that, so expect to lower it, likely to under 1 s. |
+| `…START_DELAY_SECONDS` | Whether your alliance partner is in the way | Leave at 0 unless the robots collide. |
+| `DRIVE_POWER` | — | Leave at 0.30. Changing it means re-tuning every time above. |
 
 To adjust a time: **new time = old time × target distance ÷ measured distance.**
 For example, if 0.5 s gave a 9 in gap and you want 6 in: 0.5 × 6 ÷ 9 ≈ 0.33 s.
 
-Zone LEFT and Zone RIGHT are tuned separately: change the `zoneLeft_` keys while
-running Zone LEFT, and the `zoneRight_` keys while running Zone RIGHT.
+Zone LEFT and Zone RIGHT are tuned separately: change the `ZONE_LEFT_` fields while
+running Zone LEFT, and the `ZONE_RIGHT_` fields while running Zone RIGHT.
 
-### Editing the file
+### Changing the values
 
-Connect to the Control Hub by USB, or join its Wi-Fi and run
-`adb connect 192.168.43.1:5555`. Then:
-
-```sh
-adb pull /sdcard/FIRST/tuning/biobuzz_park.json
-# edit biobuzz_park.json in any text editor
-adb push biobuzz_park.json /sdcard/FIRST/tuning/biobuzz_park.json
-```
-
-Press INIT again on the Driver Station. No rebuild is needed. The file must stay
-valid JSON (double quotes, no trailing comma). If it isn't, the Driver Station shows
-a **Tuning problem** line and the code defaults are used.
+Join the Control Hub's Wi-Fi, open `http://192.168.43.1:8080/dash`, change the value
+under `BiobuzzParkBase`, and press INIT again. Dashboard changes are lost when the
+robot app restarts, so copy the final values into `BiobuzzParkBase.java` and deploy.
 
 ### Tuning order
 
 1. **Heading check.** During INIT, turn the robot left by hand. The `Heading` line
    must go **up**, by about 90 for a quarter turn. If it goes down or barely
    changes, see [Fixing the heading](#fixing-the-heading).
-2. **Turn.** Set both `leaveSeconds` and `parkSeconds` to 0 and run. The robot should
+2. **Turn.** Set both `…LEAVE_SECONDS` and `…PARK_SECONDS` to 0 and run. The robot should
    turn close to 90° in place. If it overshoots or wobbles, lower `TURN_KP` or
    `TURN_MAX_POWER`. If it stops short, raise `TURN_MIN_POWER` (code constants,
    rebuild needed).
-3. **Leave.** Keep `parkSeconds` at 0. Run and measure the gap to the wall. Adjust
-   `leaveSeconds` until it is 6–7 in.
+3. **Leave.** Keep `…PARK_SECONDS` at 0. Run and measure the gap to the wall. Adjust
+   `…LEAVE_SECONDS` until it is 6–7 in.
 4. **Park.** Mark a 23 × 11 in box against a wall with tape, with the start tile
-   next to it. Set `parkSeconds` back and adjust it until the front of the robot
+   next to it. Set `…PARK_SECONDS` back and adjust it until the front of the robot
    ends around the middle of the box.
 5. **Other zone.** Repeat steps 3–4 with the other entry.
 6. **Battery check.** Run each entry about 5 times on a full battery and 5 times on
@@ -199,20 +191,12 @@ repeat the check. Examples: flat with logo up and USB toward the back is `UP` /
 TeamCode, try combinations with the gamepad, and use the pair that works. Encoder
 Park uses the same constants, so one fix covers both.
 
-### Old keys to delete
-
-The code ignores these, but they still show on the Driver Station. Delete them from
-`biobuzz_park.json` if they're there: `nominalVoltage`, `voltageFilter`,
-`settleSeconds`, `turnDegrees`, `turnPower`, `minTurnPower`, `turnKp`,
-`turnToleranceDegrees`, `turnTimeoutSeconds`, `headingKp`, `maxSteer`,
-`hubLogoDirection`, `hubUsbDirection`, `imuName`.
-
 ## Encoder Park (calibration tool)
 
 `EncoderParkAuto.java` (**Encoder Park (Prototype)**) drives a short straight move
 with `RUN_TO_POSITION`, steering with the Control Hub IMU to stay straight. It isn't a
-match auto. Use it to check the drive encoders and calibrate counts per inch, in
-`/sdcard/FIRST/tuning/encoder_park.json`.
+match auto. Use it to check the drive encoders and calibrate counts per inch, with
+the fields at the top of `EncoderParkAuto.java` (FTC Dashboard group `EncoderParkAuto`).
 
 Known problems from the last test:
 
@@ -235,10 +219,5 @@ count **up** toward the target at about the same rate, and the move should end
 it doesn't steer.) If one side stays near 0, its encoder cable is unplugged or the
 motor is on a different port than the configuration says. A side that counts down,
 or never stops spinning, means its encoder and power wiring disagree. If the left counts down, check the left motor's power cable
-for swapped polarity, then flip `leftDirection` in both `arcade_drive.json` and
-`encoder_park.json`.
-
-Older versions put `leftEncoderSign`, `rightEncoderSign`, `syncKp`, `syncKi`,
-`syncKd`, `maxSyncCorrection` and `maxIntegralErrorTickSeconds` in
-`encoder_park.json`. They are ignored now; delete them from the file on the robot to
-avoid confusion.
+for swapped polarity, then flip `LEFT_DIRECTION` in `ArcadeDrive`, `EncoderParkAuto`
+and `BiobuzzParkBase`.

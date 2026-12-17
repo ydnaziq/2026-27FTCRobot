@@ -18,8 +18,8 @@ UltraPlanetary HD Hex Motor** and use these exact device names:
 | Right | `rightDrive` |
 
 Save and activate that configuration. The port numbers depend on your wiring.
-If you already use different device names, change `leftMotorName` and
-`rightMotorName` in `/sdcard/FIRST/tuning/arcade_drive.json` to match (see
+If you already use different device names, change `LEFT_MOTOR_NAME` and
+`RIGHT_MOTOR_NAME` in `ArcadeDrive.java` or FTC Dashboard to match (see
 [TUNING.md](TUNING.md)). The names are case-sensitive.
 
 ## Run from the Driver Station
@@ -36,15 +36,15 @@ If you already use different device names, change `leftMotorName` and
    the OpMode; the code explicitly zeros both motors.
 
 Initial maximum power is **50%**, with a **5% stick deadband** and brake behavior
-at zero power. To change the speed limit, edit `maxDrivePower` (0.0 to 1.0) in
-`arcade_drive.json` and re-INIT; no rebuild needed. See [TUNING.md](TUNING.md).
+at zero power. To change the speed limit, change `MAX_DRIVE_POWER` (0.0 to 1.0) in
+FTC Dashboard; it applies immediately. See [TUNING.md](TUNING.md).
 
 ## First direction check
 
 Support the robot so its wheels are off the floor before the first test.
 Gently push forward: both sides should propel the robot forward. If one side is
-backward, change that side's `leftDirection` or `rightDirection` in
-`arcade_drive.json` between `"FORWARD"` and `"REVERSE"`. Check that right-stick right turns the robot
+backward, change that side's `LEFT_DIRECTION` or `RIGHT_DIRECTION` between
+`FORWARD` and `REVERSE` and re-INIT. Check that right-stick right turns the robot
 right. Software build checks cannot verify the physical wiring or directions.
 
 ## References

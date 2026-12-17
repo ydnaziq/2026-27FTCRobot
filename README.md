@@ -24,9 +24,9 @@ Our code is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 |---|---|---|---|
 | Arcade Drive | TeleOp | `ArcadeDrive.java` | Two-motor arcade drive with intake, flywheel, CR servo and pollen servo controls |
 | Encoder Park (Prototype) | Autonomous | `EncoderParkAuto.java` | Drives straight a short distance using encoders, steering with the IMU. Used to check the encoders and calibrate counts per inch |
-| Park: zone LEFT (A4/F3) | Autonomous | `BiobuzzParkZoneLeft.java` | LEAVE + AUTO PARK (8 points). Start red A4 / blue F3, back on the alliance wall: timed forward, IMU turn 90° left, timed forward into the LOADING ZONE. No drive encoders; power is battery-compensated. Shared code in `BiobuzzParkBase.java`, tuned in `biobuzz_park.json` |
+| Park: zone LEFT (A4/F3) | Autonomous | `BiobuzzParkZoneLeft.java` | LEAVE + AUTO PARK (8 points). Start red A4 / blue F3, back on the alliance wall: timed forward, IMU turn 90° left, timed forward into the LOADING ZONE. No drive encoders; power is battery-compensated. Shared code and tuning values in `BiobuzzParkBase.java` |
 | Park: zone RIGHT (A6/F1) | Autonomous | `BiobuzzParkZoneRight.java` | Same as zone LEFT, but starts red A6 / blue F1 and turns right |
-| Drive Test (no gamepad) | Autonomous | `DriveTestAuto.java` | Timed test: forward 2 s, turn right 1 s, backward 2 s. Uses the motor names and directions from `arcade_drive.json` |
+| Drive Test (no gamepad) | Autonomous | `DriveTestAuto.java` | Timed test: forward 2 s, turn right 1 s, backward 2 s. Uses Arcade Drive's motor names and directions |
 
 ### Arcade Drive controls (gamepad 1)
 
@@ -44,7 +44,7 @@ Telemetry shows the left and right drive power and whether the intake, flywheel 
 
 ### Robot configuration names
 
-Device names must match the robot configuration exactly (they are case-sensitive). These are the defaults; each one can be changed in the tuning file.
+Device names must match the robot configuration exactly (they are case-sensitive). These are the defaults; each one is a tuning field in the OpMode (see below).
 
 | Device | Default name |
 |---|---|
@@ -56,25 +56,15 @@ Device names must match the robot configuration exactly (they are case-sensitive
 | Pollen servo | `pollenServo` |
 | Control Hub IMU (park autos) | `imu` |
 
-## Tuning without rebuilding
+## Tuning with FTC Dashboard
 
-Arcade Drive, Encoder Park, Drive Test and the two BIOBUZZ park autos read their tuning values from JSON files on the Robot Controller when you press INIT:
+Tuning values are `public static` fields at the top of `ArcadeDrive.java`, `EncoderParkAuto.java` and `BiobuzzParkBase.java`. Change them live from [FTC Dashboard](https://acmerobotics.github.io/ftc-dashboard/): join the Control Hub's Wi-Fi and open `http://192.168.43.1:8080/dash`. Dashboard changes are lost when the robot app restarts, so copy good values into the `.java` file. See [TeamCode/TUNING.md](TeamCode/TUNING.md).
 
-- `/sdcard/FIRST/tuning/arcade_drive.json` (also used by Drive Test for motor names and directions)
-- `/sdcard/FIRST/tuning/encoder_park.json`
-- `/sdcard/FIRST/tuning/biobuzz_park.json` (shared by Park: zone LEFT and Park: zone RIGHT)
+Main Arcade Drive values: `MAX_DRIVE_POWER` (0.50), `MECHANISM_POWER` (0.80), `FLYWHEEL_TARGET_RPM` (4000), `FLYWHEEL_COUNTS_PER_REVOLUTION` (28, a bare HD Hex motor), `FLYWHEEL_START_DELAY_SECONDS` (0.5), `TRIGGER_THRESHOLD` (0.50), `STICK_DEADBAND` (0.05), the pollen servo positions, and the motor directions.
 
-To try new values, edit the file and press INIT again. You don't need to rebuild the app.
+Main Encoder Park values: `DRIVE_DISTANCE_INCHES` (12), `DRIVE_POWER` (0.20), `COUNTS_PER_INCH_CORRECTION` (1.0), `MOVE_TIMEOUT_SECONDS` (4.0) and the motor directions. With correct wiring both encoders count up when the robot drives forward. To calibrate, run a move, measure how far the robot actually went, and multiply `COUNTS_PER_INCH_CORRECTION` by target ÷ measured.
 
-- If a file is missing, it is created with the defaults from the code. If a key is missing, it is added and the values already in the file are kept.
-- If a file can't be parsed, the code defaults are used, the file is left as it is, and the error appears on the Driver Station.
-- During INIT, telemetry shows the file path and every value in use.
-
-Main Arcade Drive values: `maxDrivePower` (0.50), `mechanismPower` (0.80), `flywheelTargetRpm` (4000), `flywheelCountsPerRevolution` (28, a bare HD Hex motor), `flywheelStartDelaySeconds` (0.5), `triggerThreshold` (0.50), `stickDeadband` (0.05), the pollen servo positions, and the motor directions.
-
-Main Encoder Park values: `driveDistanceInches` (12), `drivePower` (0.20), `countsPerInchCorrection` (1.0), `moveTimeoutSeconds` (4.0) and the motor directions. With correct wiring both encoders count up when the robot drives forward. To calibrate, run a move, measure how far the robot actually went, and multiply `countsPerInchCorrection` by target ÷ measured.
-
-Main park auto values: `zoneLeft_leaveSeconds` / `zoneRight_leaveSeconds` (0.5), `zoneLeft_parkSeconds` / `zoneRight_parkSeconds` (1.5), `zoneLeft_startDelaySeconds` / `zoneRight_startDelaySeconds` (0.0) and `drivePower` (0.30). Gains and the Control Hub mounting are constants in `BiobuzzParkBase.java`. See [TeamCode/AUTONOMOUS.md](TeamCode/AUTONOMOUS.md) for setup, rules and tuning order.
+Main park auto values: `ZONE_LEFT_LEAVE_SECONDS` / `ZONE_RIGHT_LEAVE_SECONDS` (0.5), `ZONE_LEFT_PARK_SECONDS` / `ZONE_RIGHT_PARK_SECONDS` (1.5), `ZONE_LEFT_START_DELAY_SECONDS` / `ZONE_RIGHT_START_DELAY_SECONDS` (0.0) and `DRIVE_POWER` (0.30). Gains and the Control Hub mounting are constants in `BiobuzzParkBase.java`. See [TeamCode/AUTONOMOUS.md](TeamCode/AUTONOMOUS.md) for setup, rules and tuning order.
 
 ## NOTICE
 
