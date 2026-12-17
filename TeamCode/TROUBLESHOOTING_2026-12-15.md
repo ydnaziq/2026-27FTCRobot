@@ -39,7 +39,7 @@ something goes wrong.
 | Turns much more or less than 90° | Heading reads too little or too much, usually mounting | Heading check; a quarter turn by hand should read about 90. |
 | Overshoots and wobbles back | Turning too hard | Lower `TURN_KP` or `TURN_MAX_POWER` in `BiobuzzParkBase.java`. |
 | Stops a few degrees short and sits there | Too little power near the end | Raise `TURN_MIN_POWER`. |
-| A corner scrapes the wall while turning | Leave gap is under about 4 in | Raise `…LEAVE_SECONDS`. |
+| A corner scrapes the wall while turning | Leave gap is under about 4 in | Raise `…LEAVE_INCHES`. |
 
 ### The robot drives the wrong way or curves
 
@@ -54,17 +54,17 @@ something goes wrong.
 
 | What you see | Cause | Fix |
 | --- | --- | --- |
-| Gap after leave isn't 6–7 in | `…LEAVE_SECONDS` not tuned yet | new = old × target ÷ measured. |
-| Front of the robot isn't mid-zone | `…PARK_SECONDS` not tuned yet | Same formula. Expect it to end up under 1 s. |
+| Gap after leave isn't 6–7 in | `…LEAVE_INCHES` not tuned yet | Change it by how far off it was. |
+| Front of the robot isn't mid-zone | `…PARK_INCHES` not tuned yet | Same. |
 | Changed a value but nothing happened | Changed the wrong field, didn't save it in Dashboard, or didn't re-INIT | Use `ZONE_LEFT_…` fields for Zone LEFT, `ZONE_RIGHT_…` for Zone RIGHT. Save in Dashboard, then press INIT again. |
-| Zone LEFT hits the rear wall | `ZONE_LEFT_PARK_SECONDS` far too long | Lower it. Touching a wall at the end of AUTO also loses LEAVE. |
-| Same settings, different distances each run | Battery, floor, or wheel slip | Note the battery voltage each run (shown during INIT). If the spread is bigger than the zone allows, the straight drives need encoders or the distance sensor. |
+| Zone LEFT hits the rear wall | `ZONE_LEFT_PARK_INCHES` far too long | Lower it. Touching a wall at the end of AUTO also loses LEAVE. |
+| Same settings, different distances each run | Wheel slip, or an encoder not counting | Watch the left / right counts during the run. Both should reach the target. If one stays near 0, fix that encoder cable (see Encoder Park in AUTONOMOUS.md). |
 
 ### The robot doesn't move at all
 
 - Is the battery above about 12 V? Check the Driver Station.
 - Did you press START after INIT?
-- Are `…LEAVE_SECONDS` and `…PARK_SECONDS` both 0 from the turn test?
+- Are `…LEAVE_INCHES` and `…PARK_INCHES` both 0 from the turn test?
 - Does Arcade Drive move the robot? If not, it's wiring or configuration, not the auto.
 
 ## Run log
@@ -72,7 +72,7 @@ something goes wrong.
 Record every run. Measure the gap from the wall after leave and where the front of
 the robot stops relative to the zone (negative = short, positive = past its start).
 
-| # | Entry (L/R) | Battery V | LEAVE_SECONDS | Gap (in) | PARK_SECONDS | Front vs zone (in) | In zone? | Notes |
+| # | Entry (L/R) | Battery V | LEAVE_INCHES | Gap (in) | PARK_INCHES | Front vs zone (in) | In zone? | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 |  |  |  |  |  |  |  |  |
 | 2 |  |  |  |  |  |  |  |  |
@@ -91,8 +91,8 @@ Copy these into the team notebook once both zones pass the battery check.
 
 | Key | Value |
 | --- | --- |
-| `ZONE_LEFT_LEAVE_SECONDS` |  |
-| `ZONE_LEFT_PARK_SECONDS` |  |
-| `ZONE_RIGHT_LEAVE_SECONDS` |  |
-| `ZONE_RIGHT_PARK_SECONDS` |  |
+| `ZONE_LEFT_LEAVE_INCHES` |  |
+| `ZONE_LEFT_PARK_INCHES` |  |
+| `ZONE_RIGHT_LEAVE_INCHES` |  |
+| `ZONE_RIGHT_PARK_INCHES` |  |
 | `HUB_LOGO` / `HUB_USB` (if changed) |  |

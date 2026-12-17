@@ -5,7 +5,6 @@ import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
-import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
@@ -15,8 +14,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
  * are the two Driver Station entries. See TeamCode/AUTONOMOUS.md for setup.
  *
  * Path: drive forward off the wall (LEAVE), turn 90 degrees toward the LOADING ZONE,
- * drive forward into it (PARK). Straight moves are timed with battery-compensated
- * power; the Control Hub IMU keeps the robot straight and makes the turn.
+ * drive forward into it (PARK). Straight moves are measured with the drive encoders
+ * (RUN_TO_POSITION); the Control Hub IMU keeps the robot straight and makes the turn.
  *
  * The public static fields can be changed from FTC Dashboard
  * (http://192.168.43.1:8080/dash); changes take effect at the next INIT.
@@ -34,7 +33,6 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
     static final RevHubOrientationOnRobot.UsbFacingDirection HUB_USB =
             RevHubOrientationOnRobot.UsbFacingDirection.FORWARD;
 
-    private static final double NOMINAL_VOLTAGE = 12.0; // power is scaled by this / battery
     private static final double HEADING_KP = 0.02;      // steering while driving straight
     private static final double MAX_STEER = 0.20;
     private static final double TURN_KP = 0.015;
@@ -43,6 +41,10 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
     private static final double TURN_TOLERANCE_DEGREES = 2.0;
     private static final double TURN_TIMEOUT_SECONDS = 3.0;
     private static final long SETTLE_MS = 300;          // pause before and after the turn
+    // Counts per inch of travel: 28 counts per motor turn x 18.9 gearbox
+    // / wheel circumference (pi x 90 mm / 25.4 mm per inch). About 47.5.
+    private static final double COUNTS_PER_INCH = 28.0 * 18.9 / (Math.PI * 90.0 / 25.4);
+    private static final double MOVE_TIMEOUT_SECONDS = 4.0;
 
     // Values to tune at the field.
     public static String LEFT_MOTOR_NAME = "leftDrive";
@@ -50,11 +52,11 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
     public static DcMotor.Direction LEFT_DIRECTION = DcMotor.Direction.REVERSE;
     public static DcMotor.Direction RIGHT_DIRECTION = DcMotor.Direction.FORWARD;
     public static double ZONE_LEFT_START_DELAY_SECONDS = 0.0;
-    public static double ZONE_LEFT_LEAVE_SECONDS = 0.5;
-    public static double ZONE_LEFT_PARK_SECONDS = 1.5;
+    public static double ZONE_LEFT_LEAVE_INCHES = 6.5;
+    public static double ZONE_LEFT_PARK_INCHES = 14.5;
     public static double ZONE_RIGHT_START_DELAY_SECONDS = 0.0;
-    public static double ZONE_RIGHT_LEAVE_SECONDS = 0.5;
-    public static double ZONE_RIGHT_PARK_SECONDS = 1.5;
+    public static double ZONE_RIGHT_LEAVE_INCHES = 6.5;
+    public static double ZONE_RIGHT_PARK_INCHES = 14.5;
     public static double DRIVE_POWER = 0.30;
 
     private DcMotor leftDrive;
@@ -70,6 +72,9 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
         rightDrive.setDirection(RIGHT_DIRECTION);
         leftDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         rightDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        // Zero both encoders, then use plain power until a drive move starts.
+        leftDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        rightDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         rightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         imu = hardwareMap.get(IMU.class, "imu");
@@ -81,7 +86,8 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
             telemetry.addLine("PARK: ZONE ON " + (left ? "LEFT" : "RIGHT"));
             telemetry.addLine("Start " + (left ? "red A4 / blue F3" : "red A6 / blue F1")
                     + ", back on the ALLIANCE wall, facing into the field.");
-            telemetry.addData("Battery", "%.2f V", readVoltage());
+            telemetry.addData("Encoders (left / right)", "%d / %d",
+                    leftDrive.getCurrentPosition(), rightDrive.getCurrentPosition());
             telemetry.addData("Heading (turn left by hand = goes up)", "%.1f", getHeading());
             telemetry.update();
         }
@@ -90,36 +96,50 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
         // Copy the values at START so a Dashboard change can't alter a run in progress.
         double startDelaySeconds =
                 left ? ZONE_LEFT_START_DELAY_SECONDS : ZONE_RIGHT_START_DELAY_SECONDS;
-        double leaveSeconds = left ? ZONE_LEFT_LEAVE_SECONDS : ZONE_RIGHT_LEAVE_SECONDS;
-        double parkSeconds = left ? ZONE_LEFT_PARK_SECONDS : ZONE_RIGHT_PARK_SECONDS;
+        double leaveInches = left ? ZONE_LEFT_LEAVE_INCHES : ZONE_RIGHT_LEAVE_INCHES;
+        double parkInches = left ? ZONE_LEFT_PARK_INCHES : ZONE_RIGHT_PARK_INCHES;
         double drivePower = DRIVE_POWER;
 
         try {
             sleep((long) (startDelaySeconds * 1000));
-            driveTimed(leaveSeconds, drivePower, 0.0);         // LEAVE
+            driveInches(leaveInches, drivePower, 0.0);         // LEAVE
             sleep(SETTLE_MS);
             turnTo(parkHeading);
             sleep(SETTLE_MS);
-            driveTimed(parkSeconds, drivePower, parkHeading);  // PARK
+            driveInches(parkInches, drivePower, parkHeading);  // PARK
         } finally {
             // G403: the robot must be motionless between AUTO and TELEOP.
             setDrivePowers(0.0, 0.0);
         }
     }
 
-    /** Drives for a set time at battery-compensated power, steering to hold a heading. */
-    private void driveTimed(double seconds, double power, double heading) {
-        double compensated = power * NOMINAL_VOLTAGE / readVoltage();
+    /** Drives forward a distance using the encoders, steering with the IMU to hold a heading. */
+    private void driveInches(double inches, double power, double heading) {
+        // Each move is relative to where the wheels are now.
+        int moveCounts = (int) Math.round(inches * COUNTS_PER_INCH);
+        // Set the target first, then switch to RUN_TO_POSITION.
+        leftDrive.setTargetPosition(leftDrive.getCurrentPosition() + moveCounts);
+        rightDrive.setTargetPosition(rightDrive.getCurrentPosition() + moveCounts);
+        leftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+        rightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+
         ElapsedTime timer = new ElapsedTime();
-        while (opModeIsActive() && timer.seconds() < seconds) {
+        // Stop when EITHER wheel reaches its target (&&), or after the timeout.
+        while (opModeIsActive() && timer.seconds() < MOVE_TIMEOUT_SECONDS
+                && leftDrive.isBusy() && rightDrive.isBusy()) {
             double steer = clip(HEADING_KP * headingError(heading), -MAX_STEER, MAX_STEER);
             // Positive error means turn left: slow the left side, speed up the right.
-            setDrivePowers(compensated - steer, compensated + steer);
-            telemetry.addData("Drive", "%.2f / %.2f s, heading %.1f",
-                    timer.seconds(), seconds, getHeading());
+            // In RUN_TO_POSITION the power is the top speed and must stay positive.
+            setDrivePowers(power - steer, power + steer);
+            telemetry.addData("Left / right counts", "%d / %d of %d",
+                    leftDrive.getCurrentPosition(), rightDrive.getCurrentPosition(), moveCounts);
+            telemetry.addData("Heading", "%.1f", getHeading());
             telemetry.update();
         }
         setDrivePowers(0.0, 0.0);
+        // Back to plain power for the IMU turn.
+        leftDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        rightDrive.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
     }
 
     /** Turns in place to a heading (degrees, left positive) using the IMU. */
@@ -142,16 +162,6 @@ public abstract class BiobuzzParkBase extends LinearOpMode {
         double max = Math.max(1.0, Math.max(Math.abs(leftPower), Math.abs(rightPower)));
         leftDrive.setPower(leftPower / max);
         rightDrive.setPower(rightPower / max);
-    }
-
-    /** Lowest hub battery voltage, or NOMINAL_VOLTAGE (no compensation) if unreadable. */
-    private double readVoltage() {
-        double lowest = Double.POSITIVE_INFINITY;
-        for (VoltageSensor sensor : hardwareMap.voltageSensor) {
-            double volts = sensor.getVoltage();
-            if (volts > 0.0) lowest = Math.min(lowest, volts);
-        }
-        return Double.isInfinite(lowest) ? NOMINAL_VOLTAGE : lowest;
     }
 
     private double getHeading() {

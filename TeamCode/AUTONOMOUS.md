@@ -44,22 +44,23 @@ for TELEOP automatically.
    (`PARK: ZONE ON LEFT` or `RIGHT`) matches where the robot is.
 
 If both robots on your alliance run a park auto, one uses Zone LEFT and the other
-Zone RIGHT so they come into the zone from opposite ends. Use `startDelaySeconds`
+Zone RIGHT so they come into the zone from opposite ends. Use `…START_DELAY_SECONDS`
 if they still get in each other's way.
 
 ### What the robot does
 
-1. Waits `startDelaySeconds`.
-2. **Leave:** drives forward for `…LEAVE_SECONDS`, holding heading 0° with the IMU.
+1. Waits `…START_DELAY_SECONDS`.
+2. **Leave:** drives forward `…LEAVE_INCHES`, holding heading 0° with the IMU.
 3. Turns 90° toward the LOADING ZONE using the IMU.
-4. **Park:** drives forward for `…PARK_SECONDS`, holding the new heading.
+4. **Park:** drives forward `…PARK_INCHES`, holding the new heading.
 5. Stops and holds still.
 
-The drive motors' encoders are **not** used. Straight moves are timed, with power
-multiplied by `NOMINAL_VOLTAGE` (12.0) ÷ battery voltage, so that a full and a tired
-battery cover about the same distance. That compensation is approximate. Voltage
-sag, speeding up and slowing down, and the floor surface still cause some variation,
-so measure it (see below) instead of trusting it.
+Straight moves use the drive motors' encoders in `RUN_TO_POSITION`: the distance is
+converted to encoder counts (`COUNTS_PER_INCH`, about 47.5) and each move stops when
+**either** wheel reaches its target, or after `MOVE_TIMEOUT_SECONDS` (4 s). Battery
+level doesn't change the distance. **Both encoders must work**: check them with
+Encoder Park first (see [Encoder Park](#encoder-park-team-auto)). Wheel slip
+still causes some variation, so measure it (see below).
 
 ### Overshooting
 
@@ -82,10 +83,10 @@ Values that differ between the two entries start with `ZONE_LEFT_` or `ZONE_RIGH
 
 | Field | Default | What it does |
 | --- | --- | --- |
-| `ZONE_LEFT_LEAVE_SECONDS`, `ZONE_RIGHT_LEAVE_SECONDS` | 0.5 | Time driving off the wall |
-| `ZONE_LEFT_PARK_SECONDS`, `ZONE_RIGHT_PARK_SECONDS` | 1.5 | Time driving into the zone |
+| `ZONE_LEFT_LEAVE_INCHES`, `ZONE_RIGHT_LEAVE_INCHES` | 6.5 | Distance driven off the wall |
+| `ZONE_LEFT_PARK_INCHES`, `ZONE_RIGHT_PARK_INCHES` | 14.5 | Distance driven into the zone |
 | `ZONE_LEFT_START_DELAY_SECONDS`, `ZONE_RIGHT_START_DELAY_SECONDS` | 0.0 | Wait before moving |
-| `DRIVE_POWER` | 0.30 | Power for the straight moves, before battery compensation |
+| `DRIVE_POWER` | 0.30 | Top power for the straight moves |
 | `LEFT_MOTOR_NAME`, `RIGHT_MOTOR_NAME` | leftDrive, rightDrive | Configuration names |
 | `LEFT_DIRECTION`, `RIGHT_DIRECTION` | REVERSE, FORWARD | Same as Arcade Drive |
 
@@ -95,7 +96,8 @@ those once, and changing them needs a rebuild:
 | Constant | Value | What it does |
 | --- | --- | --- |
 | `HUB_LOGO`, `HUB_USB` | UP, FORWARD | How the Control Hub is mounted (Encoder Park uses these too) |
-| `NOMINAL_VOLTAGE` | 12.0 | Power is multiplied by this ÷ battery voltage |
+| `COUNTS_PER_INCH` | about 47.5 | 28 counts × 18.9 gearbox ÷ (π × 90 mm wheel). Multiply by Encoder Park's `COUNTS_PER_INCH_CORRECTION` once calibrated |
+| `MOVE_TIMEOUT_SECONDS` | 4.0 | Safety stop for each straight move |
 | `HEADING_KP`, `MAX_STEER` | 0.02, 0.20 | How hard it steers to drive straight |
 | `TURN_KP`, `TURN_MAX_POWER`, `TURN_MIN_POWER` | 0.015, 0.30, 0.10 | Turn speed and how hard it corrects |
 | `TURN_TOLERANCE_DEGREES`, `TURN_TIMEOUT_SECONDS` | 2.0, 3.0 | When the turn counts as done |
@@ -103,19 +105,19 @@ those once, and changing them needs a rebuild:
 
 The IMU must be named `imu` in the robot configuration (the Control Hub's default).
 
-The leave and park defaults are guesses. Expect to change them.
+The leave and park defaults are the targets below. Expect small changes.
 
 ### What to aim for
 
 | Field | Measure | Target |
 | --- | --- | --- |
-| `…LEAVE_SECONDS` | Gap between the robot's back and the wall after the first drive | **6–7 in.** Safe range about 4–10 in. Under 4 in, a corner of an 18 in robot swings into the wall during the turn. Over 10 in, the robot's side ends up past the zone's 11 in depth and it can't park. |
-| `…PARK_SECONDS` | Where the front of the robot stops, measured along the wall | **Middle of the zone**, about 14–15 in of travel for an 18 in robot. The default 1.5 s probably goes further than that, so expect to lower it, likely to under 1 s. |
+| `…LEAVE_INCHES` | Gap between the robot's back and the wall after the first drive | **6–7 in.** Safe range about 4–10 in. Under 4 in, a corner of an 18 in robot swings into the wall during the turn. Over 10 in, the robot's side ends up past the zone's 11 in depth and it can't park. |
+| `…PARK_INCHES` | Where the front of the robot stops, measured along the wall | **Middle of the zone**, about 14–15 in of travel for an 18 in robot. |
 | `…START_DELAY_SECONDS` | Whether your alliance partner is in the way | Leave at 0 unless the robots collide. |
-| `DRIVE_POWER` | — | Leave at 0.30. Changing it means re-tuning every time above. |
+| `DRIVE_POWER` | — | Leave at 0.30. Faster means more wheel slip. |
 
-To adjust a time: **new time = old time × target distance ÷ measured distance.**
-For example, if 0.5 s gave a 9 in gap and you want 6 in: 0.5 × 6 ÷ 9 ≈ 0.33 s.
+To adjust: change the inches by how far off it was. If every move is off by the
+same percentage, calibrate `COUNTS_PER_INCH` with Encoder Park instead.
 
 Zone LEFT and Zone RIGHT are tuned separately: change the `ZONE_LEFT_` fields while
 running Zone LEFT, and the `ZONE_RIGHT_` fields while running Zone RIGHT.
@@ -131,24 +133,24 @@ robot app restarts, so copy the final values into `BiobuzzParkBase.java` and dep
 1. **Heading check.** During INIT, turn the robot left by hand. The `Heading` line
    must go **up**, by about 90 for a quarter turn. If it goes down or barely
    changes, see [Fixing the heading](#fixing-the-heading).
-2. **Turn.** Set both `…LEAVE_SECONDS` and `…PARK_SECONDS` to 0 and run. The robot should
+2. **Turn.** Set both `…LEAVE_INCHES` and `…PARK_INCHES` to 0 and run. The robot should
    turn close to 90° in place. If it overshoots or wobbles, lower `TURN_KP` or
    `TURN_MAX_POWER`. If it stops short, raise `TURN_MIN_POWER` (code constants,
    rebuild needed).
-3. **Leave.** Keep `…PARK_SECONDS` at 0. Run and measure the gap to the wall. Adjust
-   `…LEAVE_SECONDS` until it is 6–7 in.
+3. **Leave.** Keep `…PARK_INCHES` at 0. Run and measure the gap to the wall. Adjust
+   `…LEAVE_INCHES` until it is 6–7 in.
 4. **Park.** Mark a 23 × 11 in box against a wall with tape, with the start tile
-   next to it. Set `…PARK_SECONDS` back and adjust it until the front of the robot
+   next to it. Set `…PARK_INCHES` back and adjust it until the front of the robot
    ends around the middle of the box.
 5. **Other zone.** Repeat steps 3–4 with the other entry.
 6. **Battery check.** Run each entry about 5 times on a full battery and 5 times on
    a drained one (about 12.0 V on the Driver Station). Measure where the robot ends
-   each time. If every run lands in the box with room to spare, it's ready. If the
-   spread is too big for the zone, the straight drives need encoders or the distance
-   sensor instead of timing.
+   each time. If every run lands in the box with room to spare, it's ready. With
+   encoders the battery should make little difference; if it does, look for wheel
+   slip or an encoder that isn't counting.
 
-During INIT, telemetry shows the battery voltage and heading. During the run it
-shows the time and heading for each drive and the heading during the turn.
+During INIT, telemetry shows both encoder counts and the heading. During the run it
+shows the left and right counts against the target for each drive, and the heading.
 
 ### How the heading works
 
@@ -191,12 +193,26 @@ repeat the check. Examples: flat with logo up and USB toward the back is `UP` /
 TeamCode, try combinations with the gamepad, and use the pair that works. Encoder
 Park uses the same constants, so one fix covers both.
 
-## Encoder Park (calibration tool)
+## Encoder Park (team auto)
 
-`EncoderParkAuto.java` (**Encoder Park (Prototype)**) drives a short straight move
-with `RUN_TO_POSITION`, steering with the Control Hub IMU to stay straight. It isn't a
-match auto. Use it to check the drive encoders and calibrate counts per inch, with
-the fields at the top of `EncoderParkAuto.java` (FTC Dashboard group `EncoderParkAuto`).
+`EncoderParkAuto.java` (**Encoder Park**) is the team's match auto. It runs the same
+LEAVE → turn 90° → PARK path as the BIOBUZZ park autos, with the same encoder
+`driveInches` moves, but from **one** Driver Station entry:
+
+- During INIT, press **X** on gamepad 1 for zone LEFT (red A4 / blue F3) or **B** for
+  zone RIGHT (red A6 / blue F1). It starts on LEFT. The top telemetry line shows
+  `ZONE: LEFT` or `ZONE: RIGHT`; check it before START.
+- Its fields are at the top of `EncoderParkAuto.java` (FTC Dashboard group
+  `EncoderParkAuto`): the same `ZONE_…_LEAVE_INCHES`, `ZONE_…_PARK_INCHES`,
+  `ZONE_…_START_DELAY_SECONDS`, `DRIVE_POWER` (0.30) and `MOVE_TIMEOUT_SECONDS` as
+  above, plus the wheel size, gearbox and `COUNTS_PER_INCH_CORRECTION`. They are
+  separate from `BiobuzzParkBase`'s, so tune the one you'll run in matches.
+- Tune it with the same targets and order as the park autos above.
+
+To calibrate counts per inch: set `…PARK_INCHES` to 0 and `…LEAVE_INCHES` to 24, run,
+and measure how far the robot drove before turning. Multiply
+`COUNTS_PER_INCH_CORRECTION` by 24 ÷ measured. Put the same factor into
+`BiobuzzParkBase`'s `COUNTS_PER_INCH` if you use those autos too.
 
 Known problems from the last test:
 
@@ -213,10 +229,10 @@ Known problems from the last test:
   run doesn't say anything about the real counts per inch.
 
 To check the encoders: lift the robot so the wheels are off the floor, run Encoder
-Park and press START. Both wheels should spin forward, both encoder lines should
-count **up** toward the target at about the same rate, and the move should end
-`complete`, not `timed out`. (The IMU sees no turning while the robot is lifted, so
-it doesn't steer.) If one side stays near 0, its encoder cable is unplugged or the
+Park and press START. Both wheels should spin forward, and both `Left / right counts`
+should count **up** toward the target at about the same rate and stop there. (The IMU
+sees no turning while the robot is lifted, so it doesn't steer, and the turn just
+spins the wheels until its 3 s timeout. Press STOP after the first move.) If one side stays near 0, its encoder cable is unplugged or the
 motor is on a different port than the configuration says. A side that counts down,
 or never stops spinning, means its encoder and power wiring disagree. If the left counts down, check the left motor's power cable
 for swapped polarity, then flip `LEFT_DIRECTION` in `ArcadeDrive`, `EncoderParkAuto`

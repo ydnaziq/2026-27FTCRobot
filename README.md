@@ -23,8 +23,8 @@ Our code is in `TeamCode/src/main/java/org/firstinspires/ftc/teamcode/`.
 | OpMode (Driver Station name) | Type | File | What it does |
 |---|---|---|---|
 | Arcade Drive | TeleOp | `ArcadeDrive.java` | Two-motor arcade drive with intake, flywheel, CR servo and pollen servo controls |
-| Encoder Park (Prototype) | Autonomous | `EncoderParkAuto.java` | Drives straight a short distance using encoders, steering with the IMU. Used to check the encoders and calibrate counts per inch |
-| Park: zone LEFT (A4/F3) | Autonomous | `BiobuzzParkZoneLeft.java` | LEAVE + AUTO PARK (8 points). Start red A4 / blue F3, back on the alliance wall: timed forward, IMU turn 90° left, timed forward into the LOADING ZONE. No drive encoders; power is battery-compensated. Shared code and tuning values in `BiobuzzParkBase.java` |
+| Encoder Park | Autonomous | `EncoderParkAuto.java` | Team auto: LEAVE + AUTO PARK with encoder drives and an IMU turn. During INIT, X = zone LEFT (red A4 / blue F3), B = zone RIGHT (red A6 / blue F1). Also used to check the encoders and calibrate counts per inch |
+| Park: zone LEFT (A4/F3) | Autonomous | `BiobuzzParkZoneLeft.java` | LEAVE + AUTO PARK (8 points). Start red A4 / blue F3, back on the alliance wall: encoder drive forward, IMU turn 90° left, encoder drive into the LOADING ZONE. Shared code and tuning values in `BiobuzzParkBase.java` |
 | Park: zone RIGHT (A6/F1) | Autonomous | `BiobuzzParkZoneRight.java` | Same as zone LEFT, but starts red A6 / blue F1 and turns right |
 | Drive Test (no gamepad) | Autonomous | `DriveTestAuto.java` | Timed test: forward 2 s, turn right 1 s, backward 2 s. Uses Arcade Drive's motor names and directions |
 
@@ -62,9 +62,9 @@ Tuning values are `public static` fields at the top of `ArcadeDrive.java`, `Enco
 
 Main Arcade Drive values: `MAX_DRIVE_POWER` (0.50), `MECHANISM_POWER` (0.80), `FLYWHEEL_TARGET_RPM` (4000), `FLYWHEEL_COUNTS_PER_REVOLUTION` (28, a bare HD Hex motor), `FLYWHEEL_START_DELAY_SECONDS` (0.5), `TRIGGER_THRESHOLD` (0.50), `STICK_DEADBAND` (0.05), the pollen servo positions, and the motor directions.
 
-Main Encoder Park values: `DRIVE_DISTANCE_INCHES` (12), `DRIVE_POWER` (0.20), `COUNTS_PER_INCH_CORRECTION` (1.0), `MOVE_TIMEOUT_SECONDS` (4.0) and the motor directions. With correct wiring both encoders count up when the robot drives forward. To calibrate, run a move, measure how far the robot actually went, and multiply `COUNTS_PER_INCH_CORRECTION` by target ÷ measured.
+Main Encoder Park values: `ZONE_LEFT_LEAVE_INCHES` / `ZONE_RIGHT_LEAVE_INCHES` (6.5), `ZONE_LEFT_PARK_INCHES` / `ZONE_RIGHT_PARK_INCHES` (14.5), the start delays (0.0), `DRIVE_POWER` (0.30), `COUNTS_PER_INCH_CORRECTION` (1.0), `MOVE_TIMEOUT_SECONDS` (4.0) and the motor directions. With correct wiring both encoders count up when the robot drives forward. To calibrate, set the park distance to 0, run a 24 in leave, measure how far the robot actually went, and multiply `COUNTS_PER_INCH_CORRECTION` by 24 ÷ measured.
 
-Main park auto values: `ZONE_LEFT_LEAVE_SECONDS` / `ZONE_RIGHT_LEAVE_SECONDS` (0.5), `ZONE_LEFT_PARK_SECONDS` / `ZONE_RIGHT_PARK_SECONDS` (1.5), `ZONE_LEFT_START_DELAY_SECONDS` / `ZONE_RIGHT_START_DELAY_SECONDS` (0.0) and `DRIVE_POWER` (0.30). Gains and the Control Hub mounting are constants in `BiobuzzParkBase.java`. See [TeamCode/AUTONOMOUS.md](TeamCode/AUTONOMOUS.md) for setup, rules and tuning order.
+Main park auto values: `ZONE_LEFT_LEAVE_INCHES` / `ZONE_RIGHT_LEAVE_INCHES` (6.5), `ZONE_LEFT_PARK_INCHES` / `ZONE_RIGHT_PARK_INCHES` (14.5), `ZONE_LEFT_START_DELAY_SECONDS` / `ZONE_RIGHT_START_DELAY_SECONDS` (0.0) and `DRIVE_POWER` (0.30). Gains and the Control Hub mounting are constants in `BiobuzzParkBase.java`. See [TeamCode/AUTONOMOUS.md](TeamCode/AUTONOMOUS.md) for setup, rules and tuning order.
 
 ## NOTICE
 

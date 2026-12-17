@@ -8,7 +8,7 @@ them in a browser, and you can change them while the robot runs.
 | Dashboard group | OpMode |
 | --- | --- |
 | `ArcadeDrive` | Arcade Drive. Drive Test uses its motor names and directions too |
-| `EncoderParkAuto` | Encoder Park (Prototype) |
+| `EncoderParkAuto` | Encoder Park (team auto; X/B picks the zone during INIT) |
 | `BiobuzzParkBase` | Park: zone LEFT and Park: zone RIGHT (`ZONE_LEFT_…` / `ZONE_RIGHT_…`) |
 
 ## Opening the dashboard
